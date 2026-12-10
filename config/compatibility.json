@@ -1,0 +1,7 @@
+{
+  "_comment": "Synthetic demo policy for Group 47. Not an industry standard.",
+  "mixable_classes": ["COTTON", "POLYESTER", "BLEND"],
+  "blend_fibres": ["cotton", "polyester"],
+  "blend_tolerance_pct": 10,
+  "max_batches_per_lot": 20
+}
