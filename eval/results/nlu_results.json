@@ -1,0 +1,130 @@
+{
+  "environment": {
+    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.10.11"
+  },
+  "results": [
+    {
+      "interpreter": "rule-based",
+      "utterances": 60,
+      "repeats": 20,
+      "intent_accuracy": 0.867,
+      "intent_accuracy_by_group": {
+        "documented": 1.0,
+        "heldout": 1.0,
+        "outofscope": 1.0,
+        "hard": 0.2
+      },
+      "macro_f1": 0.89,
+      "per_intent": {
+        "register_batch": {
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.933,
+          "support": 8
+        },
+        "check_mix": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.857,
+          "support": 8
+        },
+        "set_disposition": {
+          "precision": 1.0,
+          "recall": 0.714,
+          "f1": 0.833,
+          "support": 7
+        },
+        "create_output_lot": {
+          "precision": 1.0,
+          "recall": 0.857,
+          "f1": 0.923,
+          "support": 7
+        },
+        "trace_output_lot": {
+          "precision": 1.0,
+          "recall": 0.833,
+          "f1": 0.909,
+          "support": 6
+        },
+        "query_batch": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6
+        },
+        "list_batches": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "explain_disposition": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.889,
+          "support": 5
+        },
+        "help": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.667,
+          "support": 8
+        }
+      },
+      "id_exact_match": 0.867,
+      "slot_accuracy": 1.0,
+      "slot_cases": 13,
+      "out_of_scope_wrongly_acted_on": "0/8",
+      "model_failures": 0,
+      "latency_ms": {
+        "median": 0.019,
+        "p95": 0.046,
+        "max": 0.068
+      },
+      "intent_misses": [
+        {
+          "text": "T101 and T103, can they go together?",
+          "expected": "check_mix",
+          "got": "help"
+        },
+        {
+          "text": "I want to know whether T101 is okay with T103",
+          "expected": "check_mix",
+          "got": "help"
+        },
+        {
+          "text": "Put T102 aside, the bale is wet",
+          "expected": "set_disposition",
+          "got": "help"
+        },
+        {
+          "text": "get rid of T104, it is contaminated",
+          "expected": "set_disposition",
+          "got": "help"
+        },
+        {
+          "text": "what happened to T104",
+          "expected": "explain_disposition",
+          "got": "help"
+        },
+        {
+          "text": "new bale T301: all cotton, 25 kg",
+          "expected": "register_batch",
+          "got": "help"
+        },
+        {
+          "text": "make a lot out of T101 plus T103",
+          "expected": "create_output_lot",
+          "got": "help"
+        },
+        {
+          "text": "which lot did T101 end up in",
+          "expected": "trace_output_lot",
+          "got": "help"
+        }
+      ],
+      "slot_misses": []
+    }
+  ]
+}
