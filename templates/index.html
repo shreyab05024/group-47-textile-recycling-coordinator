@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-interpreter="{{ interpreter }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Textile Recycling Coordinator - Group 47</title>
+  <script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search);</script>
+  <link rel="stylesheet" href="static/style.css">
+  <script defer src="static/chat.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="group">Group 47 | Conversational AI | Phase I</p>
+      <h1>Textile Recycling Coordinator</h1>
+    </div>
+    <div class="badges">
+      <span class="badge" id="mode" title="Which interpreter handled the last message">{{ 'Rule-based interpreter' if interpreter == 'demo' else 'Qwen3 configured' }}</span>
+      <span class="badge" id="health" title="Record file status">Checking storage...</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card chat" aria-labelledby="chat-title">
+      <div class="card-head">
+        <h2 id="chat-title">Operator chat</h2>
+        <div class="tools">
+          <button type="button" class="link" id="download">Download transcript</button>
+          <button type="button" class="link" id="clear">Clear chat</button>
+        </div>
+      </div>
+
+      <ul class="legend" aria-label="Reply status legend">
+        <li><span class="tag success">Success</span> done and saved</li>
+        <li><span class="tag simulated">Simulated</span> recorded as a simulation only</li>
+        <li><span class="tag pending_approval">Pending approval</span> waiting for Confirm or Cancel</li>
+        <li><span class="tag failed">Failed</span> blocked, nothing changed</li>
+        <li><span class="tag clarification">Need more info</span> asking you a question</li>
+      </ul>
+
+      <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Conversation">
+        <article class="msg assistant"><span class="tag clarification">Need more info</span>Hello. I can register batches, check whether they can be mixed, hold or release them, create a simulated output lot and trace it back. Try an example below.</article>
+      </div>
+
+      <div class="approval" id="approval" hidden>
+        <span>Approval needed:</span>
+        <button type="button" class="ok" data-send="Confirm">Confirm</button>
+        <button type="button" class="no" data-send="Cancel">Cancel</button>
+      </div>
+
+      <div class="examples" aria-label="Example requests">
+        <button type="button" data-example="Register T101, 100% cotton, 50 kg.">1. Register</button>
+        <button type="button" data-example="Can I mix T101 with T102?">2. Blocked mix</button>
+        <button type="button" data-example="Can I mix it with T103?">3. Mix with context</button>
+        <button type="button" data-example="Create an output lot from those two.">4. Create lot</button>
+        <button type="button" data-example="Where did that lot come from?">5. Trace</button>
+        <button type="button" data-example="Hold T102 because the inspection is incomplete.">Hold</button>
+        <button type="button" data-example="List batches on hold">List</button>
+        <button type="button" data-example="Why is T102 on hold?">Why?</button>
+        <button type="button" data-example="Register T106, 20 kg.">Missing details</button>
+        <button type="button" data-example="Trace T101">Forward trace</button>
+      </div>
+
+      <form id="chat-form">
+        <label class="sr-only" for="message">Operator message</label>
+        <input id="message" autocomplete="off" maxlength="1000" placeholder="Type a request, e.g. Register T104, 70% cotton and 30% polyester, 20 kg" required>
+        <button class="send" id="send" type="submit">Send</button>
+      </form>
+      <p class="progress" id="progress" role="status"></p>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-head">
+          <h2>Batches</h2>
+          <label class="filter">Show
+            <select id="filter">
+              <option value="">all</option>
+              <option value="AVAILABLE">available</option>
+              <option value="ON_HOLD">on hold</option>
+              <option value="REJECTED">rejected</option>
+              <option value="CONSUMED">consumed</option>
+            </select>
+          </label>
+        </div>
+        <p class="summary" id="batch-summary">Loading records...</p>
+        <div class="table-wrap">
+          <table aria-label="Batches">
+            <thead><tr><th>Batch</th><th>Class</th><th>Status</th><th>Weight</th></tr></thead>
+            <tbody id="batches"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Output lots (simulated)</h2></div>
+        <div id="output-lots" class="lots"></div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>
