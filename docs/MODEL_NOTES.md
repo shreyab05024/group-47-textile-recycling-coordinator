@@ -63,6 +63,23 @@ The `unseen` misses are all returned as `help`, never as a wrong action: "let T1
 
 What changed in the rules: new verbs for intake ("log", "intake", "received", "new bale"), holds and rejections ("quarantine", "put aside", "get rid of", "discard"), mix questions ("together", "blend", "okay with"), lot creation ("turn ... into", "make a lot"), trace questions ("end up in", "went into", "made up"), "how come" and "what happened to" for explanations, listing questions ("what batches"), and "percent" written as a word. Fibre percentages are still never assumed, so "all cotton" asks for the percentage.
 
+## Model results on Prayogshala
+
+Measured on 11 December 2026 at commit 1ed0c61 on a Prayogshala NVIDIA A40 (48 GB), Python 3.12.3, with
+`python eval/run_eval.py --ollama --repeats 20 --tag prayogshala_after_fix`.
+
+| Interpreter | Intent acc. | Macro-F1 | ID exact | Slot acc. | Out-of-scope acted on | Median / p95 ms |
+|---|---|---|---|---|---|---|
+| rule-based | 0.944 | 0.951 | 0.954 | 1.0 | 0/16 | 0.012 / 0.027 |
+| Qwen, before the field fix (edb767a) | 0.963 | 0.970 | 0.981 | 0.308 | 0/16 | 243.8 / 661.6 |
+| Qwen, after the field fix | 0.972 | 0.975 | 0.991 | 1.0 | 0/16 | 214.8 / 585.9 |
+| Qwen with rule fallback (what the app does) | 0.981 | 0.980 | 0.991 | 1.0 | 0/16 | 218.5 / 556.4 |
+
+Field verification (b0316ad) raised slot accuracy from 0.308 to 1.0. Qwen scores 1.0 on the `unseen`
+group, against 0.7 for the rules. Remaining model misses: "Can I mix it with T103?" (read as a lot
+request) and "what happened to T104" (read as a trace). Files: `eval/results/nlu_results_prayogshala_after_fix.*`,
+the console log and commit file next to them, and screenshots 03-05 in `evidence/screenshots/`.
+
 ## Measuring the model
 
 ```bash

@@ -1,0 +1,14 @@
+rule-based: intent 0.944, macro-F1 0.951, ids 0.954, slots 1.0, out-of-scope acted on 0/16, median 0.012 ms
+  miss: {'text': 'let T103 go, the inspection passed', 'expected': 'set_disposition', 'got': 'help'}
+  miss: {'text': "what's the current state of T102", 'expected': 'query_batch', 'got': 'help'}
+  miss: {'text': 'is T101 still available', 'expected': 'query_batch', 'got': 'help'}
+  miss: {'text': 'we got a new batch T402: 100% cotton, 15 kg', 'expected': 'register_batch', 'got': 'help'}
+  miss: {'text': "I'd like to merge T101 and T103 into one lot", 'expected': 'create_output_lot', 'got': 'help'}
+  miss: {'text': 'are there any batches on hold', 'expected': 'list_batches', 'got': 'help'}
+ollama:qwen3:4b-instruct-2507-q4_K_M: intent 0.972, macro-F1 0.975, ids 0.991, slots 1.0, out-of-scope acted on 0/16, median 214.822 ms
+  miss: {'text': 'Can I mix it with T103?', 'expected': 'check_mix', 'got': 'create_output_lot'}
+  miss: {'text': 'Create an output lot from those two.', 'expected': 'create_output_lot', 'got': 'FAILED'}
+  miss: {'text': 'what happened to T104', 'expected': 'explain_disposition', 'got': 'trace_output_lot'}
+ollama+rules fallback:qwen3:4b-instruct-2507-q4_K_M: intent 0.981, macro-F1 0.98, ids 0.991, slots 1.0, out-of-scope acted on 0/16, median 218.467 ms
+  miss: {'text': 'Can I mix it with T103?', 'expected': 'check_mix', 'got': 'create_output_lot'}
+  miss: {'text': 'what happened to T104', 'expected': 'explain_disposition', 'got': 'trace_output_lot'}
