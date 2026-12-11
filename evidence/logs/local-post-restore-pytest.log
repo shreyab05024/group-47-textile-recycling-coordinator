@@ -1,0 +1,7 @@
+Environment: local verification, not Prayogshala
+Code candidate: B17 (public PR head de7b479)
+Python 3.13.7
+........................................................... [ 53%]
+..................................... [ 86%]
+...............                                                          [100%]
+111 passed, 48 subtests passed in 0.63s
