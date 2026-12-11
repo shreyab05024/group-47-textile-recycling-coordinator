@@ -1,0 +1,9 @@
+Group 47 - Assignment 1 Phase I - Microsoft Stream recording
+
+Link: PENDING - add the Microsoft Stream URL after upload and an institutional playback check.
+
+Presenter timestamps (fill in after recording):
+- Shreya Acharya (2025AB05024): base layer, policy, store, CI, reset script, integration tests - [mm:ss-mm:ss]
+- K. S. P. Sarma (2025AA05471): interpretation, Ollama, evaluation - [mm:ss-mm:ss]
+- Pagudala Sai Tarun (2025AA05408): Flask API, UI, trace, fault tests - [mm:ss-mm:ss]
+- Wali Haider (2025AB05295): conversation, supplier intake, Prayogshala run - [mm:ss-mm:ss]
