@@ -1,0 +1,8 @@
+PASS S1 · Register and classify
+PASS S2 · Block an incompatible mix
+PASS S3 · Use context and approve a simulated lot
+PASS S4 · Hold, explain, and release
+PASS S5 · Trace a lot and its sources
+PASS N1 · Reject an invalid weight
+PASS N2 · Reject an unknown batch
+Transcript saved to run-evidence/scenarios.md

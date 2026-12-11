@@ -1,5 +1,17 @@
 # Phase I verification evidence
 
+## BITS Prayogshala rerun after B26 and B27
+
+The Conversational AI lab ran revision **e510251** in rule-based mode on Linux with Python 3.12.3.
+Flask started with healthy storage. On this revision, **136 tests and 48 subtests passed**, and the
+live HTTP runner passed all five positive and two negative scenarios using fresh synthetic records.
+The two conversation regressions are covered by the pytest run.
+
+- [Git revision and runtime](prayogshala-e510251/environment.log)
+- [Flask startup and requests](prayogshala-e510251/app.log) and [health response](prayogshala-e510251/health.json)
+- [Pytest results](prayogshala-e510251/pytest.log)
+- [HTTP scenario results](prayogshala-e510251/scenarios.log) and [transcript](prayogshala-e510251/scenarios.md)
+
 ## BITS Prayogshala browser run
 
 The Conversational AI lab ran team revision **32bbba1** in rule-based mode. The terminal screenshot ties the evidence to the submitted team repository and shows **111 tests and 48 subtests passing on the lab**. The application code restored by B17 matches this lab-tested revision.

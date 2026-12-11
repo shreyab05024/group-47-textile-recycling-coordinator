@@ -17,6 +17,31 @@ def test_disposition_words_in_the_reason_do_not_change_the_command(say, chat_cli
     assert batch["history"][-1]["reason"] == "the label says reject"
 
 
+@pytest.mark.parametrize("message", [
+    "Don't release T102 because the label is still torn.",
+    "Please don’t release T102 because the label is still torn.",
+    "Should I release T102 because a new label arrived?",
+    "Release T102 if a new label arrives.",
+    "T102 was released because the label was replaced.",
+])
+@pytest.mark.parametrize("mode", ["demo", "ollama"])
+def test_non_commands_do_not_release_a_held_batch(tmp_path, message, mode):
+    app = create_app({"TESTING": True, "INTERPRETER": mode, "BATCH_DATA_FILE": tmp_path / "records.json"})
+    client = app.test_client()
+
+    def send(text):
+        action = {"intent": "set_disposition", "ids": ["T102"]}
+        response = io.BytesIO(json.dumps({"message": {"content": json.dumps(action)}}).encode())
+        with patch("interpretation.urlopen", return_value=response):
+            return client.post("/chat", json={"message": text}).get_json()
+
+    assert send("Hold T102 because the label is torn.")["status"] == "success"
+    before = client.get("/records").get_json()
+    assert send(message)["status"] == "clarification"
+    assert client.get("/records").get_json() == before
+    assert send("Release T102 because the label was replaced.")["status"] == "success"
+
+
 def test_missing_composition_retains_id_weight_and_supplier(say, chat_client):
     text = say('Register T101, 50 kg, supplier "Mill P808".', "clarification")
     assert "I have T101, 50 kg, supplier Mill P808" in text
@@ -46,9 +71,22 @@ def test_new_batch_does_not_inherit_incomplete_intake(say, chat_client):
     assert (batches["T106"]["weight_kg"], batches["T106"]["supplier"]) == (20, None)
 
 
-def test_explicit_follow_up_for_same_batch_retains_intake_fields(say, chat_client):
+def test_bare_follow_up_for_a_different_batch_cannot_move_intake_fields(say, chat_client):
+    before = chat_client.get("/records").get_json()
     say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
-    say("Register T105, 100% polyester.")
+    text = say("T106, 100% polyester.", "clarification")
+    assert "unfinished intake for T105" in text
+    assert chat_client.get("/records").get_json() == before
+    say("100% cotton.")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert "T106" not in batches
+    assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
+
+
+@pytest.mark.parametrize("prefix", ["Register ", ""])
+def test_same_batch_follow_up_retains_intake_fields(say, chat_client, prefix):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    say(f"{prefix}T105, 100% polyester.")
     batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
     assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
 
