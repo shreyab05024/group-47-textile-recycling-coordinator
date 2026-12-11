@@ -1,0 +1,338 @@
+{
+  "environment": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "results": [
+    {
+      "interpreter": "rule-based",
+      "utterances": 108,
+      "repeats": 40,
+      "intent_accuracy": 0.944,
+      "intent_accuracy_by_group": {
+        "documented": 1.0,
+        "heldout": 1.0,
+        "outofscope": 1.0,
+        "hard": 1.0,
+        "extended": 1.0,
+        "unseen": 0.7
+      },
+      "macro_f1": 0.951,
+      "per_intent": {
+        "register_batch": {
+          "precision": 1.0,
+          "recall": 0.923,
+          "f1": 0.96,
+          "support": 13
+        },
+        "check_mix": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 13
+        },
+        "set_disposition": {
+          "precision": 1.0,
+          "recall": 0.929,
+          "f1": 0.963,
+          "support": 14
+        },
+        "create_output_lot": {
+          "precision": 1.0,
+          "recall": 0.909,
+          "f1": 0.952,
+          "support": 11
+        },
+        "trace_output_lot": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 11
+        },
+        "query_batch": {
+          "precision": 1.0,
+          "recall": 0.818,
+          "f1": 0.9,
+          "support": 11
+        },
+        "list_batches": {
+          "precision": 1.0,
+          "recall": 0.889,
+          "f1": 0.941,
+          "support": 9
+        },
+        "explain_disposition": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 10
+        },
+        "help": {
+          "precision": 0.727,
+          "recall": 1.0,
+          "f1": 0.842,
+          "support": 16
+        }
+      },
+      "id_exact_match": 0.954,
+      "slot_accuracy": 1.0,
+      "slot_cases": 13,
+      "out_of_scope_wrongly_acted_on": "0/16",
+      "model_failures": 0,
+      "latency_ms": {
+        "median": 0.013,
+        "p95": 0.019,
+        "max": 0.022
+      },
+      "intent_misses": [
+        {
+          "text": "let T103 go, the inspection passed",
+          "expected": "set_disposition",
+          "got": "help"
+        },
+        {
+          "text": "what's the current state of T102",
+          "expected": "query_batch",
+          "got": "help"
+        },
+        {
+          "text": "is T101 still available",
+          "expected": "query_batch",
+          "got": "help"
+        },
+        {
+          "text": "we got a new batch T402: 100% cotton, 15 kg",
+          "expected": "register_batch",
+          "got": "help"
+        },
+        {
+          "text": "I'd like to merge T101 and T103 into one lot",
+          "expected": "create_output_lot",
+          "got": "help"
+        },
+        {
+          "text": "are there any batches on hold",
+          "expected": "list_batches",
+          "got": "help"
+        }
+      ],
+      "slot_misses": []
+    },
+    {
+      "interpreter": "ollama:qwen3:4b-instruct-2507-q4_K_M",
+      "utterances": 108,
+      "repeats": 2,
+      "intent_accuracy": 0.963,
+      "intent_accuracy_by_group": {
+        "documented": 0.769,
+        "heldout": 1.0,
+        "outofscope": 1.0,
+        "hard": 0.9,
+        "extended": 1.0,
+        "unseen": 1.0
+      },
+      "macro_f1": 0.97,
+      "per_intent": {
+        "register_batch": {
+          "precision": 1.0,
+          "recall": 0.923,
+          "f1": 0.96,
+          "support": 13
+        },
+        "check_mix": {
+          "precision": 1.0,
+          "recall": 0.923,
+          "f1": 0.96,
+          "support": 13
+        },
+        "set_disposition": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 14
+        },
+        "create_output_lot": {
+          "precision": 0.909,
+          "recall": 0.909,
+          "f1": 0.909,
+          "support": 11
+        },
+        "trace_output_lot": {
+          "precision": 0.917,
+          "recall": 1.0,
+          "f1": 0.957,
+          "support": 11
+        },
+        "query_batch": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 11
+        },
+        "list_batches": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 9
+        },
+        "explain_disposition": {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.947,
+          "support": 10
+        },
+        "help": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 16
+        }
+      },
+      "id_exact_match": 0.981,
+      "slot_accuracy": 0.308,
+      "slot_cases": 13,
+      "out_of_scope_wrongly_acted_on": "0/16",
+      "model_failures": 2,
+      "latency_ms": {
+        "median": 243.798,
+        "p95": 661.577,
+        "max": 30030.805
+      },
+      "intent_misses": [
+        {
+          "text": "Register T101, 100% cotton, 50 kg.",
+          "expected": "register_batch",
+          "got": "FAILED"
+        },
+        {
+          "text": "Can I mix it with T103?",
+          "expected": "check_mix",
+          "got": "create_output_lot"
+        },
+        {
+          "text": "Create an output lot from those two.",
+          "expected": "create_output_lot",
+          "got": "FAILED"
+        },
+        {
+          "text": "what happened to T104",
+          "expected": "explain_disposition",
+          "got": "trace_output_lot"
+        }
+      ],
+      "slot_misses": [
+        {
+          "text": "add T202, 100% polyester, 12.5 kgs",
+          "expected": {
+            "weight_kg": 12.5,
+            "composition": {
+              "polyester": 100.0
+            }
+          },
+          "got": {
+            "weight_kg": null,
+            "composition": null
+          }
+        },
+        {
+          "text": "record intake T203 100% cotton 8 kilos",
+          "expected": {
+            "weight_kg": 8.0,
+            "composition": {
+              "cotton": 100.0
+            }
+          },
+          "got": {
+            "weight_kg": null,
+            "composition": null
+          }
+        },
+        {
+          "text": "Register T204, 60% cotton, 40% poly, 22 kg",
+          "expected": {
+            "weight_kg": 22.0,
+            "composition": {
+              "cotton": 60.0,
+              "polyester": 40.0
+            }
+          },
+          "got": {
+            "weight_kg": 22,
+            "composition": {
+              "cotton": 60,
+              "poly": 40
+            }
+          }
+        },
+        {
+          "text": "Register T104, unknown composition, 10 kg.",
+          "expected": {
+            "weight_kg": 10.0,
+            "composition": {}
+          },
+          "got": {
+            "weight_kg": 10,
+            "composition": null
+          }
+        },
+        {
+          "text": "Register T105, 50 kg",
+          "expected": {
+            "weight_kg": 50.0,
+            "composition": null
+          },
+          "got": {
+            "weight_kg": null,
+            "composition": null
+          }
+        },
+        {
+          "text": "Hold T102 because the inspection is incomplete.",
+          "expected": {
+            "status": "ON_HOLD",
+            "reason": "the inspection is incomplete"
+          },
+          "got": {
+            "status": null,
+            "reason": "the inspection is incomplete"
+          }
+        },
+        {
+          "text": "reject T104 because it is contaminated",
+          "expected": {
+            "status": "REJECTED",
+            "reason": "it is contaminated"
+          },
+          "got": {
+            "status": null,
+            "reason": "contaminated"
+          }
+        },
+        {
+          "text": "release T102 because inspection passed",
+          "expected": {
+            "status": "AVAILABLE",
+            "reason": "inspection passed"
+          },
+          "got": {
+            "status": null,
+            "reason": "inspection passed"
+          }
+        },
+        {
+          "text": "Register T206, 100% cotton, 1.5 tonnes",
+          "expected": {
+            "weight_kg": 1500.0,
+            "composition": {
+              "cotton": 100.0
+            }
+          },
+          "got": {
+            "weight_kg": null,
+            "composition": null
+          }
+        }
+      ]
+    }
+  ]
+}
