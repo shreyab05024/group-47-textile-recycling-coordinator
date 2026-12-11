@@ -93,6 +93,51 @@ class InterpretationTests(unittest.TestCase):
         self.assertIsNone(action["weight_kg"])
         self.assertEqual(action["composition"], {"cotton": 100})
 
+    def test_float_noise_in_the_model_weight_is_accepted(self):
+        action = self.call("add T202, 100% polyester, 12.5 kgs",
+                           {"intent": "register_batch", "ids": ["T202"], "weight_kg": 12.5000000000000015})
+        self.assertEqual(action["weight_kg"], 12.5)
+        action = self.call("Register T206, 100% cotton, 1.5 tonnes",
+                           {"intent": "register_batch", "ids": ["T206"], "weight_kg": 1500.0000000000002})
+        self.assertEqual(action["weight_kg"], 1500.0)
+
+    def test_stated_intake_fields_the_model_left_out_are_filled_in(self):
+        action = self.call("add T202, 100% polyester, 12.5 kgs", {"intent": "register_batch", "ids": ["T202"]})
+        self.assertEqual((action["weight_kg"], action["composition"]), (12.5, {"polyester": 100.0}))
+        action = self.call("Register T104, unknown composition, 10 kg.", {"intent": "register_batch", "ids": ["T104"], "weight_kg": 10})
+        self.assertEqual((action["weight_kg"], action["composition"]), (10.0, {}))
+
+    def test_intake_fields_are_not_invented_when_not_stated(self):
+        action = self.call("Register T105, 50 kg", {"intent": "register_batch", "ids": ["T105"], "weight_kg": 50})
+        self.assertEqual((action["weight_kg"], action.get("composition")), (50.0, None))
+
+    def test_model_fibre_short_name_is_replaced_by_the_stated_composition(self):
+        action = self.call("Register T204, 60% cotton, 40% poly, 22 kg",
+                           {"intent": "register_batch", "ids": ["T204"], "weight_kg": 22, "composition": {"cotton": 60, "poly": 40}})
+        self.assertEqual(action["composition"], {"cotton": 60.0, "polyester": 40.0})
+
+    def test_missing_status_is_taken_from_the_operator_words(self):
+        cases = [
+            ("Hold T102 because the inspection is incomplete.", "ON_HOLD"),
+            ("reject T104 because it is contaminated", "REJECTED"),
+            ("release T102 because the batch was rejected earlier", "AVAILABLE"),
+            ("Put T102 aside, the bale is wet", "ON_HOLD"),
+        ]
+        for message, status in cases:
+            with self.subTest(message=message):
+                action = self.call(message, {"intent": "set_disposition", "ids": ["T102" if "T102" in message else "T104"]})
+                self.assertEqual(action["status"], status)
+
+    def test_shortened_reason_is_replaced_by_the_full_operator_words(self):
+        action = self.call("reject T104 because it is contaminated",
+                           {"intent": "set_disposition", "ids": ["T104"], "status": "REJECTED", "reason": "contaminated"})
+        self.assertEqual(action["reason"], "it is contaminated")
+
+    def test_model_ids_for_a_pronoun_request_are_rejected(self):
+        with patch("interpretation.urlopen", return_value=model_reply({"intent": "create_output_lot", "ids": ["T103", "T104"]})):
+            with self.assertRaises(RuntimeError):
+                self.model("Create an output lot from those two.")
+
     def test_unknown_composition_needs_the_word(self):
         self.assertEqual(verify_fields({"composition": {}}, "Register T104, unknown composition, 10 kg")["composition"], {})
         self.assertIsNone(verify_fields({"composition": {}}, "Register T104, 10 kg")["composition"])

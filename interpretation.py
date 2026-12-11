@@ -1,6 +1,7 @@
 """Turn operator messages into tool requests."""
 
 import json
+import math
 import re
 from urllib.request import Request, urlopen
 
@@ -170,25 +171,63 @@ def _normalized(text):
     return " ".join(re.sub(r"[^\w%.\s-]", " ", text.lower()).split()).strip(" .")
 
 
+def _same_number(left, right):
+    numeric = (int, float)
+    if isinstance(left, bool) or isinstance(right, bool) or not isinstance(left, numeric) or not isinstance(right, numeric):
+        return False
+    return math.isclose(left, right, rel_tol=1e-9, abs_tol=1e-9)
+
+
+def _same_amounts(left, right):
+    if not isinstance(left, dict) or len(left) != len(right):
+        return False
+    return all(_same_number(a, b) for a, b in zip(sorted(left.values()), sorted(right.values())))
+
+
 def verify_fields(action, message):
-    """Keep only model fields the operator actually stated; never let the model invent data."""
+    """Keep only values the operator stated. For intake and disposition requests, fill them in from the message."""
+    intent = action.get("intent")
+    stated_reason = parse_reason(message)
     reason = action.get("reason")
     if reason is not None and (not isinstance(reason, str) or _normalized(reason) not in _normalized(message)):
-        action["reason"] = parse_reason(message)
-    if action.get("weight_kg") is not None and action["weight_kg"] != parse_weight(message):
+        action["reason"] = stated_reason
+    elif intent == "set_disposition" and stated_reason:
+        action["reason"] = stated_reason
+
+    stated_weight = parse_weight(message)
+    if action.get("weight_kg") is not None and not _same_number(action["weight_kg"], stated_weight):
         action["weight_kg"] = None
+    if intent == "register_batch" and stated_weight is not None:
+        action["weight_kg"] = stated_weight
+
+    stated, error = parse_composition(message)
     if action.get("composition") is not None:
-        stated, error = parse_composition(message)
         if error:
             action["composition"], action["error"] = None, error
-        elif stated is None or sorted(action["composition"].values()) != sorted(stated.values()):
+        elif stated is None or not _same_amounts(action["composition"], stated):
             action["composition"] = None
+    if intent == "register_batch":
+        if error:
+            action["composition"], action["error"] = None, error
+        elif stated is not None:
+            action["composition"] = stated
+
     status = action.get("status")
-    if action.get("intent") == "list_batches":
+    if intent == "list_batches":
         action["status"] = list_filter(message)
     elif status and not re.search(STATUS_WORDS.get(status, r"$^"), message, re.I):
         action["status"] = None
+    if intent == "set_disposition" and action.get("status") is None:
+        action["status"] = stated_status(message)
     return action
+
+
+def stated_status(message):
+    text = request_text(message).lower()
+    for status, pattern in DISPOSITIONS:
+        if re.search(pattern, text):
+            return status
+    return None
 
 
 class OllamaInterpreter:
