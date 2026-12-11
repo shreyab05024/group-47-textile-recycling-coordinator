@@ -9,6 +9,14 @@ import pytest
 from app import create_app
 
 
+def test_disposition_words_in_the_reason_do_not_change_the_command(say, chat_client):
+    assert "on hold" in say("Put T102 aside because the label says reject.")
+    records = chat_client.get("/records").get_json()
+    batch = next(batch for batch in records["batches"] if batch["id"] == "T102")
+    assert batch["status"] == "ON_HOLD"
+    assert batch["history"][-1]["reason"] == "the label says reject"
+
+
 def test_missing_composition_retains_id_weight_and_supplier(say, chat_client):
     text = say('Register T101, 50 kg, supplier "Mill P808".', "clarification")
     assert "I have T101, 50 kg, supplier Mill P808" in text

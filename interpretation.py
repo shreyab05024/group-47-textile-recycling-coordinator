@@ -144,6 +144,7 @@ MIX_WORDS = r"\b(?:mix\w*|compatib\w*|combin\w*|blend\w*|together|(?:work|go|oka
 LOT_VERBS = r"\b(?:create|make|build|form|produce|generate|turn|combine|mix|put)\b"
 TRACE_PHRASES = r"\b(?:end(?:ed)? up in|went into|go(?:es)? into|made up|make up|came from|come from|source[sd]? of|what(?:'s| is| was) in|contents? of)\b"
 REGISTER_START = r"^(?:please\s+)?(?:register|add|record(?: intake)?|log|intake|received?|new (?:bale|batch))\b"
+DISPOSITION_START = re.compile(r"^(?:please\s+)?(?:put\b.*?\bon\s+)?(hold|reject|release)\b")
 DISPOSITIONS = (
     ("REJECTED", r"\b(?:reject\w*|get rid of|scrap|discard)\b"),
     ("AVAILABLE", r"\brelease\b"),
@@ -153,7 +154,7 @@ DISPOSITIONS = (
 
 def interpret_demo(message):
     """Recognize the documented examples and common variants without a model."""
-    lower = message.lower()
+    lower = request_text(message).lower()
     ids = explicit_ids(message)
     if re.match(REGISTER_START, lower) and (ids or re.match(r"^(?:please\s+)?(?:register|add|record)", lower)):
         return {"intent": "register_batch", **intake_fields(message)}
@@ -165,19 +166,15 @@ def interpret_demo(message):
     if re.match(r"^(?:why|how come|what(?:'s| is| was) the reason|what happened to)\b", lower) or re.match(r"^(?:the )?(?:reason|explanation)\b", lower):
         return {"intent": "explain_disposition", "ids": ids}
     if re.match(r"^(?:please\s+)?(?:list|show|which|how many|what|give me|display)\b", lower) and re.search(r"\bbatch(?:es)?\b", lower) and not ids:
-        return {"intent": "list_batches", "ids": [], "status": list_filter(message)}
+        return {"intent": "list_batches", "ids": [], "status": list_filter(lower)}
     if re.search(r"\b(?:status|details|info|information)\b", lower) or re.match(r"^(?:show|tell me about|how is|how's)\b", lower):
         if ids or re.search(r"\b(?:it|this batch|that batch)\b", lower):
             return {"intent": "query_batch", "ids": ids}
     if re.search(MIX_WORDS, lower) and (re.match(QUESTION_START, lower) or lower.rstrip().endswith("?")) and not re.match(LOT_VERBS, lower):
         return {"intent": "check_mix", "ids": ids}
-    explicit = re.match(r"^(?:please\s+)?(?:put\b.*?\bon\s+)?(hold|reject|release)\b", lower)
-    if explicit:
-        return {"intent": "set_disposition", "ids": ids, "status": STATUSES[explicit[1]], "reason": parse_reason(message)}
-    if ids and not re.match(ASKING_START, lower):
-        for status, pattern in DISPOSITIONS:
-            if re.search(pattern, lower):
-                return {"intent": "set_disposition", "ids": ids, "status": status, "reason": parse_reason(message)}
+    if DISPOSITION_START.match(lower) or (ids and not re.match(ASKING_START, lower)):
+        if status := stated_status(lower):
+            return {"intent": "set_disposition", "ids": ids, "status": status, "reason": parse_reason(message)}
     if re.search(r"\blot\b", lower) and re.search(LOT_VERBS, lower) and not re.match(ASKING_START, lower):
         return {"intent": "create_output_lot", "ids": ids}
     if re.match(r"^(?:please\s+)?(?:mix|combine)\b", lower):
@@ -234,16 +231,20 @@ def verify_fields(action, message):
 
     status = action.get("status")
     if intent == "list_batches":
-        action["status"] = list_filter(message)
-    elif status and not re.search(STATUS_WORDS.get(status, r"$^"), message, re.I):
+        action["status"] = list_filter(request_text(message))
+    elif intent == "set_disposition":
+        action["status"] = stated_status(request_text(message).lower())
+        action["reason"] = stated_reason
+    elif status and not re.search(STATUS_WORDS.get(status, r"$^"), request_text(message), re.I):
         action["status"] = None
-    if intent == "set_disposition" and action.get("status") is None:
-        action["status"] = stated_status(message)
     return action
 
 
-def stated_status(message):
-    text = request_text(message).lower()
+def stated_status(text):
+    """Read the disposition from the command with any reason clause removed."""
+    explicit = DISPOSITION_START.match(text)
+    if explicit:
+        return STATUSES[explicit[1]]
     for status, pattern in DISPOSITIONS:
         if re.search(pattern, text):
             return status
