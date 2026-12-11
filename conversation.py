@@ -100,6 +100,9 @@ def execute(message, action, state, store):
     """Dispatch an interpreted intent and prepare the reply from the tool result."""
     intent = action["intent"]
     prior = state.pop("pending_intake", None)
+    if prior and intent == "register_batch" and prior.get("ids") and action["ids"] and action["ids"] != prior["ids"]:
+        # An explicit registration for another batch starts a separate intake.
+        prior = None
     if prior and intent == "help":
         # A bare follow-up such as "100% cotton" completes the intake in progress.
         fields = intake_fields(message)
@@ -119,9 +122,12 @@ def execute(message, action, state, store):
             ids = [state["last_lot"]]
         if len(ids) != 1:
             return reply("clarification", "Which output lot or batch should I trace? Enter its ID, such as LOT-001 or T101.")
-        if ids[0] not in store.overview().lots and not ids[0].startswith("LOT-"):
-            return trace_forward(ids[0], state, store)
-        lot, sources = store.trace(ids[0])
+        identifier = ids[0]
+        target = re.search(rf"\b(batch|lot)\s+{re.escape(identifier)}\b", message, re.I)
+        kind = target[1].lower() if target else store.trace_kind(identifier)
+        if kind == "batch":
+            return trace_forward(identifier, state, store)
+        lot, sources = store.trace(identifier)
         state["last_lot"] = lot.id
         items = ", ".join(f"{source.id} ({source.weight_kg:g} kg received)" for source in sources)
         return reply("success", f"{lot.id} traces back to {items}. "

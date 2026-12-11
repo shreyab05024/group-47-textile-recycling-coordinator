@@ -133,6 +133,12 @@ class InterpretationTests(unittest.TestCase):
                            {"intent": "set_disposition", "ids": ["T104"], "status": "REJECTED", "reason": "contaminated"})
         self.assertEqual(action["reason"], "it is contaminated")
 
+    def test_model_cannot_choose_a_disposition_mentioned_only_in_the_reason(self):
+        action = self.call("Put T102 aside because the label says reject.",
+                           {"intent": "set_disposition", "ids": ["T102"], "status": "REJECTED"})
+        self.assertEqual(action["status"], "ON_HOLD")
+        self.assertEqual(action["reason"], "the label says reject")
+
     def test_model_ids_for_a_pronoun_request_are_rejected(self):
         with patch("interpretation.urlopen", return_value=model_reply({"intent": "create_output_lot", "ids": ["T103", "T104"]})):
             with self.assertRaises(RuntimeError):

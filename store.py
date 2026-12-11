@@ -75,6 +75,15 @@ class BatchStore:
         batches = self.overview().batches.values()
         return [batch for batch in batches if status is None or batch.status is status]
 
+    def trace_kind(self, identifier: str) -> str:
+        """Choose the default trace type, including intake IDs created before LOT- was reserved."""
+        if not identifier.startswith("LOT-"):
+            return "batch"
+        records = self.overview()
+        if identifier in records.batches and identifier not in records.lots:
+            return "batch"
+        return "lot"
+
     def trace(self, lot_id: str) -> tuple[OutputLot, list[Batch]]:
         """Backward trace: an output lot and the intake batches it consumed."""
         records = self.overview()
@@ -100,6 +109,8 @@ class BatchStore:
 
     def register(self, batch_id: str, weight_kg: float, composition: dict, supplier: str | None = None) -> Batch:
         batch_id = validate_batch_id(batch_id)
+        if batch_id.startswith("LOT-"):
+            raise RuleError("The LOT- prefix is reserved for output lots. Choose another batch ID.", "ids")
         weight = validate_weight(weight_kg)
         composition = self.policy.validate_composition(composition)
         supplier = supplier.strip() if isinstance(supplier, str) and supplier.strip() else None

@@ -85,6 +85,24 @@ def test_model_returns_garbage_or_invented_ids(config, content):
     assert result["interpreter"] == "fallback"
 
 
+@pytest.mark.parametrize("fields", [
+    {"status": ["ON_HOLD"]},
+    {"reason": {"text": "the label is torn"}},
+    {"weight_kg": "5"},
+    {"weight_kg": 10**400},
+    {"composition": {"cotton": 60, "polyester": "40"}},
+])
+def test_invalid_optional_model_fields_fall_back_to_operator_text(config, fields):
+    client = create_app({**config, "INTERPRETER": "ollama"}).test_client()
+    content = json.dumps({"intent": "set_disposition", "ids": ["T102"], **fields})
+    response = io.BytesIO(json.dumps({"message": {"content": content}}).encode())
+    with patch("interpretation.urlopen", return_value=response):
+        result = client.post("/chat", json={"message": "Hold T102 because the label is torn."}).get_json()
+    assert (result["interpreter"], result["status"]) == ("fallback", "success")
+    batch = client.get("/trace/T102").get_json()["batch"]
+    assert batch["status"] == "ON_HOLD"
+
+
 def test_model_answer_is_used_when_valid(config):
     client = create_app({**config, "INTERPRETER": "ollama"}).test_client()
     content = json.dumps({"intent": "query_batch", "ids": ["T102"]})
