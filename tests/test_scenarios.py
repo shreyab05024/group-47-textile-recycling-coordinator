@@ -1,5 +1,7 @@
 """Check observable outcomes of the Phase I operator scenarios."""
 
+from itertools import permutations
+
 import pytest
 
 
@@ -14,6 +16,19 @@ def test_s2_block_incompatible_mix_without_writing(say, chat_client):
     say("Register T101, 100% cotton, 50 kg.")
     before = chat_client.get("/records").get_json()
     assert "incompatible" in say("Can I mix T101 with T102?", "failed")
+    assert chat_client.get("/records").get_json() == before
+
+
+def test_blends_outside_tolerance_are_blocked_in_every_order(say, chat_client):
+    say("Register T201, 50% cotton, 50% polyester, 10 kg.")
+    say("Register T202, 40% cotton, 60% polyester, 10 kg.")
+    say("Register T203, 60% cotton, 40% polyester, 10 kg.")
+    before = chat_client.get("/records").get_json()
+    for order in permutations(("T201", "T202", "T203")):
+        ids = ", ".join(order)
+        assert "differ by 20 percentage points" in say(f"Can I mix {ids}?", "failed")
+        assert "differ by 20 percentage points" in say(f"Create an output lot from {ids}.", "failed")
+        assert "no output lot awaiting confirmation" in say("Confirm", "clarification")
     assert chat_client.get("/records").get_json() == before
 
 
