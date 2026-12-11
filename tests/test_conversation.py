@@ -52,6 +52,18 @@ def test_missing_composition_retains_id_weight_and_supplier(say, chat_client):
     assert (batch["weight_kg"], batch["supplier"]) == (50, "Mill P808")
 
 
+@pytest.mark.parametrize(("query", "status"), [
+    ("What is the status of T102?", "success"),
+    ("What is the status of T999?", "failed"),
+])
+def test_unfinished_intake_survives_an_unrelated_status_query(say, chat_client, query, status):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    say(query, status)
+    assert "registered as cotton" in say("100% cotton.")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
+
+
 def test_supplier_only_turn_updates_pending_intake(say, chat_client):
     say("Register T104, 20 kg.", "clarification")
     text = say("Vendor LoomWorks.", "clarification")
