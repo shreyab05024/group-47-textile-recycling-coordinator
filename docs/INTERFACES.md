@@ -54,14 +54,36 @@ Treat that as "nothing was done" and say so.
 
 - A `RuleError` means nothing was written.
 - `create_output_lot` saves the lot and marks every source CONSUMED in the same write.
-- Every successful change appends one line to the audit log (`records.audit.log`), in the same order as the writes.
+- The store attempts to append one line to `records.audit.log` after each committed write, while holding the same lock. An audit-file error is logged and the saved records remain valid.
 - A new records file is seeded with T102 (polyester, 40 kg) and T103 (cotton, 30 kg).
 - One process only: the lock does not cover several Flask workers.
 
-## Expected from the other modules
+## Application interfaces
 
-| Module | Provides | Used by |
+| Module | Interface | Responsibility |
 |---|---|---|
-| `interpretation.py` (Sarma) | `interpret(message) -> dict` with `intent`, `ids`, `weight_kg`, `composition`, `supplier`, `status`, `reason`; only fields the operator actually typed | `conversation.py` |
-| `conversation.py` (Wali) | `handle(message, session, store, interpreter) -> {"status", "message"}`, where status is one of `success`, `simulated`, `failed`, `pending_approval`, `clarification` | `app.py` |
-| `app.py` (Tarun) | `create_app(config) -> Flask`; routes `/chat`, `/records`, `/trace/<id>`, `/health` | browser, tests |
+| `interpretation.py` | `interpret_demo(message)` or `OllamaInterpreter(...)(message)` | Produces an action with `intent`, `ids`, and applicable fields. Intake can include weight, composition, and a supplier explicitly stated by the operator. |
+| `conversation.py` | `confirmation(message, state, store)`, then `execute(message, action, state, store)` for a new intent | Resolves references, preserves partial intake, dispatches store operations, and returns `status` and `message`. |
+| `app.py` | `create_app(config)`, `GET /`, `POST /chat`, `GET /records`, `GET /trace/<identifier>`, `GET /health` | Validates HTTP input, manages Flask session state, selects the interpreter, and returns JSON to the browser. |
+
+## Request and data flow
+
+~~~mermaid
+flowchart TD
+    UI["Operator chat · templates/index.html and static/chat.js"] -->|"POST /chat"| API["Flask · app.py"]
+    API -->|"Confirm or Cancel"| Dialogue["Dialogue controller · conversation.py"]
+    API -->|"New request"| Interpreter["Rule-based or Ollama · interpretation.py"]
+    Interpreter -->|"Structured action"| Dialogue
+    API <-->|"Active batch, recent pair, pending intake/lot"| Session["Signed Flask session"]
+    Dialogue -->|"Check, read, or request a write"| Store["BatchStore · store.py"]
+    Store --> Policy["CompatibilityPolicy · policy.py and config/compatibility.json"]
+    Store --> Models["Batch, OutputLot, Status · models.py"]
+    Store <-->|"Read and atomically replace"| Records["data/records.json"]
+    Store -->|"Append after successful write"| Audit["data/records.audit.log"]
+    Store -->|"Result or error"| Dialogue
+    Dialogue -->|"Status and message"| API
+    API -->|"JSON reply"| UI
+    UI -.->|"GET /records, /trace, /health"| API
+~~~
+
+A compatible mix is read-only. Creating a lot first returns `pending_approval` and places the source IDs in the session. On confirmation the store checks compatibility again, then atomically saves the simulated lot and marks the sources consumed. A cancelled proposal writes nothing.
