@@ -115,6 +115,16 @@ def run_interpreter(name, interpret, cases, repeats):
     }
 
 
+def with_fallback(model):
+    """The model first, then the rule-based interpreter when the model fails, as the app does."""
+    def interpret(text):
+        try:
+            return model(text)
+        except RuntimeError:
+            return interpret_demo(text)
+    return interpret
+
+
 def ollama_ready(url):
     from urllib.request import urlopen
     try:
@@ -156,7 +166,14 @@ def main():
         url = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
         model = os.environ.get("OLLAMA_MODEL", "qwen3:4b-instruct-2507-q4_K_M")
         if ollama_ready(url):
-            results.append(run_interpreter(f"ollama:{model}", OllamaInterpreter(url, model), cases, max(args.repeats // 5, 1)))
+            try:
+                OllamaInterpreter(url, model, 120)("hello")
+            except RuntimeError:
+                print("Model warm-up failed; continuing.")
+            interpreter = OllamaInterpreter(url, model)
+            repeats = max(args.repeats // 5, 1)
+            results.append(run_interpreter(f"ollama:{model}", interpreter, cases, repeats))
+            results.append(run_interpreter(f"ollama+rules fallback:{model}", with_fallback(interpreter), cases, repeats))
         else:
             print(f"Ollama is not answering at {url}; model results skipped.")
     folder = Path(__file__).with_name("results")
