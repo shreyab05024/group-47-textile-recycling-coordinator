@@ -1,0 +1,86 @@
+"""Exercise the dialogue state across real Flask chat requests."""
+
+import io
+import json
+from unittest.mock import patch
+
+import pytest
+
+from app import create_app
+
+
+def test_missing_composition_retains_id_weight_and_supplier(say, chat_client):
+    text = say('Register T101, 50 kg, supplier "Mill P808".', "clarification")
+    assert "I have T101, 50 kg, supplier Mill P808" in text
+    assert "fibre percentages" in text
+    assert "registered as cotton" in say("100% cotton")
+    records = chat_client.get("/records").get_json()
+    batch = next(batch for batch in records["batches"] if batch["id"] == "T101")
+    assert (batch["weight_kg"], batch["supplier"]) == (50, "Mill P808")
+
+
+def test_supplier_only_turn_updates_pending_intake(say, chat_client):
+    say("Register T104, 20 kg.", "clarification")
+    text = say("Vendor LoomWorks.", "clarification")
+    assert "supplier LoomWorks" in text
+    say("100% polyester")
+    records = chat_client.get("/records").get_json()
+    assert next(batch for batch in records["batches"] if batch["id"] == "T104")["supplier"] == "LoomWorks"
+
+
+def test_cancelled_intake_does_not_carry_supplier_to_next_batch(say, chat_client):
+    say("Register T101, 20 kg, supplier LoomWorks.", "clarification")
+    assert "registration cancelled" in say("Cancel")
+    say("Register T104, 100% cotton, 10 kg.")
+    records = chat_client.get("/records").get_json()
+    assert {batch["id"]: batch["supplier"] for batch in records["batches"]} == {
+        "T102": None, "T103": None, "T104": None,
+    }
+
+
+def test_pronoun_resolves_to_previous_batch(say):
+    say("Register T101, 100% cotton, 50 kg.")
+    assert "T101, T103" in say("Can I mix it with T103?")
+
+
+def test_pair_and_lot_references_survive_follow_up(say, chat_client):
+    say("Register T101, 100% cotton, 50 kg.")
+    say("Can I mix T101 with T103?")
+    assert "T101, T103" in say("Create an output lot from those two.", "pending_approval")
+    assert chat_client.get("/records").get_json()["output_lots"] == []
+    assert "LOT-001" in say("Confirm", "simulated")
+    assert "80 kg" in say("Where did that lot come from?")
+
+
+def test_cancelled_lot_cannot_be_confirmed(say, chat_client):
+    say("Register T101, 100% cotton, 50 kg.")
+    before = chat_client.get("/records").get_json()
+    say("Create an output lot from T101 and T103.", "pending_approval")
+    assert "cancelled" in say("No.")
+    assert "no output lot awaiting" in say("Confirm", "clarification")
+    assert chat_client.get("/records").get_json() == before
+
+
+def test_invalid_percentage_can_be_corrected_without_reentering_supplier(say, chat_client):
+    assert "100%" in say("Register T101, 60% cotton, 50 kg, supplier P808.", "failed")
+    assert all(batch["id"] != "T101" for batch in chat_client.get("/records").get_json()["batches"])
+    say("100% cotton")
+    records = chat_client.get("/records").get_json()
+    assert next(batch for batch in records["batches"] if batch["id"] == "T101")["supplier"] == "P808"
+
+
+@pytest.mark.parametrize(("suffix", "expected"), [
+    (' supplier "Mill P808".', "Mill P808"),
+    (".", None),
+])
+def test_ollama_intake_uses_only_operator_stated_supplier(tmp_path, suffix, expected):
+    app = create_app({"TESTING": True, "INTERPRETER": "ollama", "BATCH_DATA_FILE": tmp_path / "records.json"})
+    client = app.test_client()
+    action = {"intent": "register_batch", "ids": ["T101"], "supplier": "Invented"}
+    model_response = io.BytesIO(json.dumps({"message": {"content": json.dumps(action)}}).encode())
+    with patch("interpretation.urlopen", return_value=model_response):
+        response = client.post("/chat", json={"message": f"Register T101, 100% cotton, 50 kg{suffix}"})
+    assert response.get_json()["interpreter"] == "ollama"
+    assert response.get_json()["status"] == "success"
+    records = client.get("/records").get_json()
+    assert next(batch for batch in records["batches"] if batch["id"] == "T101")["supplier"] == expected
