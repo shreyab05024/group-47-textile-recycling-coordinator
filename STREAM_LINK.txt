@@ -1,9 +1,15 @@
 Group 47 - Assignment 1 Phase I - Microsoft Stream recording
 
-Link: PENDING - add the Microsoft Stream URL after upload and an institutional playback check.
+Link: https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2025ab05024_wilp_bits-pilani_ac_in/IQDGZU3-7LjrQouQADoUzq9ZATG2iuOvzu837y6Zn5lyPwo?e=COfSea
+Length: 19:47
 
-Presenter timestamps (fill in after recording):
-- Shreya Acharya (2025AB05024): base layer, policy, store, CI, reset script, integration tests - [mm:ss-mm:ss]
-- K. S. P. Sarma (2025AA05471): interpretation, Ollama, evaluation - [mm:ss-mm:ss]
-- Pagudala Sai Tarun (2025AA05408): Flask API, UI, trace, fault tests - [mm:ss-mm:ss]
-- Wali Haider (2025AB05295): conversation, supplier intake, Prayogshala run - [mm:ss-mm:ss]
+Presenter timestamps:
+- 00:00-00:04  Title card
+- 00:04-03:35  Shreya Acharya (2025AB05024): opening; base layer, policy, store, CI, reset script, integration tests
+- 03:35-09:29  Kavirayani Shankara Phanindra Sarma (2025AA05471): interpretation, Ollama, evaluation
+- 09:29-14:01  Pagudala Sai Tarun (2025AA05408): Flask API, UI, trace, fault tests
+- 14:01-19:12  Wali Haider (2025AB05295): conversation, supplier intake, Prayogshala live run
+- 19:12-19:47  Shreya Acharya (2025AB05024): limitations, Phase II, closing
+
+Each member recorded their own segment. The clips were joined, silent gaps were trimmed and
+playback was sped up 1.17x to fit the 20-minute limit; all footage and narration are the members' own.
