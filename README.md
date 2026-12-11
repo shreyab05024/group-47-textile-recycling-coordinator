@@ -32,7 +32,7 @@ Open [the chat](http://127.0.0.1:5179/) or check storage at [the health endpoint
 
 ## Try the acceptance scenarios
 
-Use a fresh records file, then follow [the five use cases and their pass conditions](docs/USE_CASES.md). The walkthrough covers intake, compatibility, approval, hold/release, and two-way tracing.
+Stop the app and run `python scripts/reset_demo.py` to get a fresh records file (the old file and audit log are kept as `.bak` copies), then follow [the five use cases and their pass conditions](docs/USE_CASES.md). The walkthrough covers intake, compatibility, approval, hold/release, and two-way tracing.
 
 ## Run on BITS Prayogshala
 
@@ -45,6 +45,8 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python scripts/test_table.py
 ~~~
+
+GitHub Actions runs the same tests on Python 3.10 and 3.12 for every pull request.
 
 ## Scope and limitations
 
