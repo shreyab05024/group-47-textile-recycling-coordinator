@@ -33,6 +33,45 @@ class RuleError(ValueError):
         self.field = field
 
 
+class PolicyConfigError(ValueError):
+    """The policy file is missing a setting or has a value the rules cannot use."""
+
+
+def _mixable_classes(value) -> frozenset[Classification]:
+    if not isinstance(value, list) or not value:
+        raise PolicyConfigError("mixable_classes must be a non-empty list of class names.")
+    allowed = {Classification.COTTON, Classification.POLYESTER, Classification.BLEND, Classification.OTHER}
+    classes = set()
+    for name in value:
+        try:
+            classification = Classification(name)
+        except ValueError:
+            classification = None
+        if classification not in allowed:
+            names = ", ".join(sorted(c.value for c in allowed))
+            raise PolicyConfigError(f"mixable_classes has {name!r}; use only {names}.")
+        classes.add(classification)
+    return frozenset(classes)
+
+
+def _blend_fibres(value) -> frozenset[str]:
+    if not isinstance(value, list) or not value:
+        raise PolicyConfigError("blend_fibres must be a non-empty list of fibre names.")
+    if not all(isinstance(fibre, str) and fibre.strip() for fibre in value):
+        raise PolicyConfigError("blend_fibres must contain only non-empty fibre names.")
+    return frozenset(fibre.strip().lower() for fibre in value)
+
+
+def _number(value, key: str, low: float, high: float, whole: bool = False) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise PolicyConfigError(f"{key} must be a number.")
+    if whole and value != int(value):
+        raise PolicyConfigError(f"{key} must be a whole number.")
+    if not low <= value <= high:
+        raise PolicyConfigError(f"{key} must be between {low:g} and {high:g}.")
+    return float(value)
+
+
 def validate_batch_id(batch_id: str) -> str:
     """Return the ID if it looks like T101 or LOT-001; otherwise raise."""
     if not isinstance(batch_id, str) or len(batch_id) > MAX_ID_LENGTH or not BATCH_ID.fullmatch(batch_id):
@@ -60,13 +99,19 @@ class CompatibilityPolicy:
 
     @classmethod
     def from_file(cls, path: str | Path) -> "CompatibilityPolicy":
-        # utf-8-sig accepts a file saved with a byte-order mark.
-        data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        """Load and check the policy file; a bad file stops start-up with a clear message."""
+        try:
+            # utf-8-sig accepts a file saved with a byte-order mark.
+            data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            raise PolicyConfigError(f"Policy file {path} could not be read as JSON.") from exc
+        if not isinstance(data, dict):
+            raise PolicyConfigError(f"Policy file {path} must contain a JSON object.")
         return cls(
-            mixable_classes=frozenset(Classification(name) for name in data["mixable_classes"]),
-            blend_fibres=frozenset(fibre.lower() for fibre in data["blend_fibres"]),
-            blend_tolerance_pct=float(data["blend_tolerance_pct"]),
-            max_batches_per_lot=int(data.get("max_batches_per_lot", 20)),
+            mixable_classes=_mixable_classes(data.get("mixable_classes")),
+            blend_fibres=_blend_fibres(data.get("blend_fibres")),
+            blend_tolerance_pct=_number(data.get("blend_tolerance_pct"), "blend_tolerance_pct", 0, 100),
+            max_batches_per_lot=int(_number(data.get("max_batches_per_lot", 20), "max_batches_per_lot", 2, 1000, whole=True)),
         )
 
     # ---------- intake ----------
