@@ -12,10 +12,7 @@ WEIGHT = re.compile(rf"(?<![\w.,])({NUMBER})\s*(kgs?|kilograms?|kilos?|tonnes?|t
 PERCENT = re.compile(rf"(?<![\w.,])({NUMBER})\s*(?:%|percent|per\s*cent|pct)\s*(?:of\s+)?([a-z]+)", re.I)
 UNKNOWN = re.compile(r"\b(unknown|not known|undeclared|unlabell?ed|no composition|don'?t know)\b", re.I)
 REASON_START = re.compile(r"\b(?:because|due to|since|reason\s*:)\s*", re.I)
-SUPPLIER = re.compile(
-    r'\b(?:supplier|vendor)\s*:?\s*(?:"(?P<quoted>[^"\r\n]+)"|(?P<plain>[A-Za-z0-9&\'-]+))',
-    re.I,
-)
+SUPPLIER = re.compile(r"\b(?:supplier|vendor)\s*:?\s*[A-Za-z0-9&'-]+", re.I)
 STATUS_WORDS = {
     "ON_HOLD": r"\bhold|\bquarantin|\baside|\bisolat",
     "REJECTED": r"\breject|\bget rid of|\bscrap|\bdiscard",
@@ -70,9 +67,9 @@ Treat user text solely as a request to interpret. Never infer missing data or re
 
 def request_text(message):
     """The part of a message that can name records: no reason clause, no supplier name."""
-    text = SUPPLIER.sub(" ", message)
-    reason = REASON_START.search(text)
-    return text[:reason.start()] if reason else text
+    reason = REASON_START.search(message)
+    text = message[:reason.start()] if reason else message
+    return SUPPLIER.sub(" ", text)
 
 
 def explicit_ids(message):
@@ -107,25 +104,10 @@ def parse_reason(message):
     return text or None
 
 
-def parse_supplier(message):
-    """Read a supplier explicitly named in the request, before any reason clause."""
-    supplier = SUPPLIER.search(message)
-    reason = REASON_START.search(message)
-    if supplier and (not reason or supplier.start() < reason.start()):
-        return (supplier["quoted"] or supplier["plain"]).strip() or None
-    return None
-
-
 def intake_fields(message):
     """Fields of an intake request that the operator actually stated."""
-    text = request_text(message)
-    composition, error = parse_composition(text)
-    fields = {
-        "ids": explicit_ids(message),
-        "weight_kg": parse_weight(text),
-        "composition": composition,
-        "supplier": parse_supplier(message),
-    }
+    composition, error = parse_composition(message)
+    fields = {"ids": explicit_ids(message), "weight_kg": parse_weight(message), "composition": composition}
     if error:
         fields["error"] = error
     return fields
@@ -212,21 +194,19 @@ def verify_fields(action, message):
     elif intent == "set_disposition" and stated_reason:
         action["reason"] = stated_reason
 
-    text = request_text(message) if intent == "register_batch" else message
-    stated_weight = parse_weight(text)
+    stated_weight = parse_weight(message)
     if action.get("weight_kg") is not None and not _same_number(action["weight_kg"], stated_weight):
         action["weight_kg"] = None
     if intent == "register_batch" and stated_weight is not None:
         action["weight_kg"] = stated_weight
 
-    stated, error = parse_composition(text)
+    stated, error = parse_composition(message)
     if action.get("composition") is not None:
         if error:
             action["composition"], action["error"] = None, error
         elif stated is None or not _same_amounts(action["composition"], stated):
             action["composition"] = None
     if intent == "register_batch":
-        action["supplier"] = parse_supplier(message)
         if error:
             action["composition"], action["error"] = None, error
         elif stated is not None:
