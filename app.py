@@ -66,8 +66,11 @@ def create_app(config=None):
     @app.get("/trace/<identifier>")
     def trace(identifier):
         identifier = identifier.strip().upper()
+        kind = request.args.get("kind")
+        if kind not in (None, "batch", "lot"):
+            return jsonify(reply("failed", "Trace kind must be batch or lot.")), 400
         try:
-            if identifier.startswith("LOT-"):
+            if (kind or store.trace_kind(identifier)) == "lot":
                 lot, sources = store.trace(identifier)
                 items = ", ".join(f"{batch.id} ({batch.weight_kg:g} kg received)" for batch in sources)
                 text = f"{lot.id} traces back to {items}. Total original input weight: {lot.total_input_weight_kg:g} kg."

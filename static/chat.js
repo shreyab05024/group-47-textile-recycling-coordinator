@@ -47,17 +47,17 @@ function addMessage(text, role, status) {
 const kg = value => `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 3 })} kg`;
 const pretty = value => value.toLowerCase().replaceAll('_', ' ');
 
-function traceButton(id) {
+function traceButton(id, kind) {
   const button = el('button', 'link', 'Trace');
   button.type = 'button';
-  button.setAttribute('aria-label', `Trace ${id}`);
-  button.addEventListener('click', () => traceRecord(id));
+  button.setAttribute('aria-label', `Trace ${kind} ${id}`);
+  button.addEventListener('click', () => traceRecord(id, kind));
   return button;
 }
 
-async function traceRecord(id) {
+async function traceRecord(id, kind) {
   try {
-    const response = await fetch(`trace/${encodeURIComponent(id)}`);
+    const response = await fetch(`trace/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`);
     const result = await response.json();
     addMessage(`Trace ${id}: ${result.message}`, 'assistant', result.status);
   } catch {
@@ -85,7 +85,7 @@ function renderBatches() {
     const status = el('td');
     status.append(el('span', `pill ${batch.status}`, pretty(batch.status)));
     const traceCell = el('td');
-    traceCell.append(traceButton(batch.id));
+    traceCell.append(traceButton(batch.id, 'batch'));
     row.append(idCell, el('td', '', pretty(batch.classification)), status, el('td', 'num', kg(batch.weight_kg)), traceCell);
     return row;
   }));
@@ -99,7 +99,7 @@ function renderLots() {
   lots.replaceChildren(...latestRecords.output_lots.map(lot => {
     const item = el('article', 'lot');
     const mix = Object.entries(lot.composition || {}).map(([f, p]) => `${p}% ${f}`).join(', ');
-    item.append(el('strong', '', lot.id), document.createTextNode(' '), traceButton(lot.id));
+    item.append(el('strong', '', lot.id), document.createTextNode(' '), traceButton(lot.id, 'lot'));
     item.append(el('p', '', `From ${lot.source_batch_ids.join(' + ')} | ${kg(lot.total_input_weight_kg)} input`));
     if (mix) item.append(el('p', 'muted', `Composition: ${mix}`));
     item.append(el('p', 'muted', 'Simulation only. No real material moved.'));

@@ -1,4 +1,5 @@
 """HTTP routes, the chat page and the trace endpoint."""
+import json
 import logging
 
 import pytest
@@ -89,6 +90,37 @@ def test_trace_batch_returns_the_lot_it_went_into(client):
 def test_trace_batch_not_yet_used_says_so(client):
     body = client.get("/trace/T102").get_json()
     assert body["lots"] == [] and "has not gone into an output lot" in body["message"]
+
+
+def test_reserved_lot_prefix_is_refused_at_intake(client):
+    before = client.get("/records").get_json()
+    result = say(client, "Register LOT-001, 100% cotton, 50 kg.")
+    assert result["status"] == "failed"
+    assert "reserved for output lots" in result["message"]
+    assert client.get("/records").get_json() == before
+
+
+def test_legacy_batch_remains_traceable_even_if_a_lot_shares_its_id(client, records_path):
+    snapshot = json.loads(records_path.read_text())
+    legacy = snapshot["batches"].pop("T103")
+    legacy["id"] = "LOT-001"
+    snapshot["batches"]["LOT-001"] = legacy
+    records_path.write_text(json.dumps(snapshot))
+
+    assert client.get("/trace/LOT-001").get_json()["kind"] == "batch"
+    assert "has not gone into" in say(client, "Trace LOT-001")["message"]
+    assert say(client, "Trace lot LOT-001")["status"] == "failed"
+    assert say(client, "Register T101, 100% cotton, 50 kg.")["status"] == "success"
+    assert say(client, "Create an output lot from T101 and LOT-001.")["status"] == "pending_approval"
+    assert say(client, "Confirm")["status"] == "simulated"
+
+    assert client.get("/trace/LOT-001").get_json()["kind"] == "lot"
+    forward = client.get("/trace/LOT-001?kind=batch").get_json()
+    assert (forward["kind"], [lot["id"] for lot in forward["lots"]]) == ("batch", ["LOT-001"])
+    assert client.get("/trace/LOT-001?kind=lot").get_json()["kind"] == "lot"
+    assert client.get("/trace/LOT-001?kind=invalid").status_code == 400
+    assert "was consumed into" in say(client, "Trace batch LOT-001")["message"]
+    assert "traces back" in say(client, "Trace lot LOT-001")["message"]
 
 
 def test_trace_unknown_ids_return_404_json(client):
