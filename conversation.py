@@ -100,19 +100,24 @@ def execute(message, action, state, store):
     """Dispatch an interpreted intent and prepare the reply from the tool result."""
     intent = action["intent"]
     prior = state.pop("pending_intake", None)
-    if prior and intent == "register_batch" and prior.get("ids") and action["ids"] and action["ids"] != prior["ids"]:
-        # An explicit registration for another batch starts a separate intake.
-        prior = None
-    if prior and intent == "help":
+    intake_follow_up = prior and intent == "help"
+    if intake_follow_up:
         # A bare follow-up such as "100% cotton" completes the intake in progress.
         fields = intake_fields(message)
         if fields.get("error") or any(value not in (None, []) for value in fields.values()):
             action, intent = {"intent": "register_batch", **fields}, "register_batch"
+    ids = action["ids"]
+    if prior and intent == "register_batch" and prior.get("ids") and ids and ids != prior["ids"]:
+        if intake_follow_up:
+            state["pending_intake"] = prior
+            return reply("clarification", f"I have an unfinished intake for {prior['ids'][0]}. "
+                         "Continue that intake, or say Register followed by the new batch ID.")
+        # An explicit registration for another batch starts a separate intake.
+        prior = None
     if action.get("error"):
         if prior:
             state["pending_intake"] = prior
         return reply("failed", action["error"])
-    ids = action["ids"]
     if intent == "help":
         return reply("clarification", "Try registering a batch, checking a mix, putting a batch on hold, asking for a batch status, or tracing an output lot.")
     if intent == "register_batch":

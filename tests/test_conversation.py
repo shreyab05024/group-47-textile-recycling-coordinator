@@ -71,9 +71,22 @@ def test_new_batch_does_not_inherit_incomplete_intake(say, chat_client):
     assert (batches["T106"]["weight_kg"], batches["T106"]["supplier"]) == (20, None)
 
 
-def test_explicit_follow_up_for_same_batch_retains_intake_fields(say, chat_client):
+def test_bare_follow_up_for_a_different_batch_cannot_move_intake_fields(say, chat_client):
+    before = chat_client.get("/records").get_json()
     say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
-    say("Register T105, 100% polyester.")
+    text = say("T106, 100% polyester.", "clarification")
+    assert "unfinished intake for T105" in text
+    assert chat_client.get("/records").get_json() == before
+    say("100% cotton.")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert "T106" not in batches
+    assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
+
+
+@pytest.mark.parametrize("prefix", ["Register ", ""])
+def test_same_batch_follow_up_retains_intake_fields(say, chat_client, prefix):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    say(f"{prefix}T105, 100% polyester.")
     batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
     assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
 
