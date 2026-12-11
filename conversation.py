@@ -32,7 +32,12 @@ def merge_intake(action, prior):
     def pick(name):
         value = action.get(name)
         return value if value not in (None, []) else prior.get(name)
-    return {"ids": pick("ids") or [], "weight_kg": pick("weight_kg"), "composition": pick("composition")}
+    return {
+        "ids": pick("ids") or [],
+        "weight_kg": pick("weight_kg"),
+        "composition": pick("composition"),
+        "supplier": pick("supplier"),
+    }
 
 
 def describe_intake(fields):
@@ -43,6 +48,8 @@ def describe_intake(fields):
         parts.append("unknown composition")
     elif fields["composition"]:
         parts.append(", ".join(f"{percent:g}% {fibre}" for fibre, percent in fields["composition"].items()))
+    if fields["supplier"]:
+        parts.append(f"supplier {fields['supplier']}")
     return f"I have {', '.join(parts)}. " if parts else ""
 
 
@@ -60,7 +67,9 @@ def register(message, action, state, store, prior):
         state["pending_intake"] = fields
         return reply("clarification", f"{describe_intake(fields)}Please add {' and '.join(missing)}.")
     try:
-        batch = store.register(fields["ids"][0], fields["weight_kg"], fields["composition"])
+        batch = store.register(
+            fields["ids"][0], fields["weight_kg"], fields["composition"], supplier=fields["supplier"]
+        )
     except RuleError as exc:
         # Keep the valid details so the operator only re-enters the rejected one.
         if exc.field in fields:
@@ -94,7 +103,7 @@ def execute(message, action, state, store):
     if prior and intent == "help":
         # A bare follow-up such as "100% cotton" completes the intake in progress.
         fields = intake_fields(message)
-        if fields.get("error") or fields["ids"] or fields["weight_kg"] is not None or fields["composition"] is not None:
+        if fields.get("error") or any(value not in (None, []) for value in fields.values()):
             action, intent = {"intent": "register_batch", **fields}, "register_batch"
     if action.get("error"):
         if prior:
