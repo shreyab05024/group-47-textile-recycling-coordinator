@@ -1,5 +1,18 @@
 # Phase I verification evidence
 
+## BITS Prayogshala model evaluation after the field fix
+
+Shreya Acharya ran the interpreter evaluation at **1ed0c61** on a Prayogshala NVIDIA A40 with Ollama and
+Qwen3-4B-Instruct-2507 (Q4_K_M). Qwen reached 97.2% intent accuracy and 100% slot accuracy; with the
+rule fallback the app reaches 98.1%. See [Model notes](../docs/MODEL_NOTES.md#model-results-on-prayogshala).
+
+| Evidence | What it shows |
+|---|---|
+| [Ollama install and GPU](screenshots/prayogshala_03_ollama_install_and_gpu_after_fix.png) | Ollama installed in the lab, model pulled, `ollama ps` at 100% GPU |
+| [Evaluation output](screenshots/prayogshala_04_model_evaluation_after_fix.png) | Rule-based, Qwen and Qwen-with-fallback results and misses |
+| [nvidia-smi and results table](screenshots/prayogshala_05_nvidia_smi_and_results_after_fix.png) | llama-server on the A40 and the saved results table |
+| [Results (Markdown)](../eval/results/nlu_results_prayogshala_after_fix.md), [JSON](../eval/results/nlu_results_prayogshala_after_fix.json), [console log](../eval/results/prayogshala_after_fix_console.log), [commit](../eval/results/prayogshala_after_fix_commit.txt) | Saved output of the run |
+
 ## BITS Prayogshala rerun after B26 and B27
 
 The Conversational AI lab ran revision **e510251** in rule-based mode on Linux with Python 3.12.3.
