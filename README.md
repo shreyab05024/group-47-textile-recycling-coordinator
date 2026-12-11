@@ -19,24 +19,36 @@ BITS Pilani WILP · Conversational AI (S1-26_AIMLCZG521) · Assignment 1, Phase 
 Modules depend on each other only through the classes and functions in
 [`docs/INTERFACES.md`](docs/INTERFACES.md).
 
-## Setup
+## Run locally
 
-```bash
+~~~bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+INTERPRETER=demo python app.py     # Windows: python app.py uses demo mode by default
+~~~
+
+Open [the chat](http://127.0.0.1:5179/) or check storage at [the health endpoint](http://127.0.0.1:5179/health). A new records file starts with T102 (40 kg polyester) and T103 (30 kg cotton). Keep one Flask process for a given records file. The default is the rule-based interpreter. Ollama is optional and its settings are documented in [Model notes](docs/MODEL_NOTES.md) and [the environment example](.env.example).
+
+## Try the acceptance scenarios
+
+Use a fresh records file, then follow [the five use cases and their pass conditions](docs/USE_CASES.md). The walkthrough covers intake, compatibility, approval, hold/release, and two-way tracing.
+
+## Run on BITS Prayogshala
+
+From the lab's Jupyter terminal, run `bash scripts/prayogshala_start.sh`. Open the lab URL with `/lab` replaced by `/proxy/5179/` after enabling Jupyter Server Proxy. See [the lab guide](docs/PRAYOGSHALA.md) for setup and evidence capture, and [the verification evidence](evidence/README.md) for screenshots and recorded runs.
+
+## Run the tests
+
+~~~bash
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
-```
+python scripts/test_table.py
+~~~
 
-Settings are listed in `.env.example`.
+## Scope and limitations
 
-## Status
-
-- [x] Base layer: models, policy, store and their tests
-- [ ] Interpretation and evaluation
-- [ ] Conversation controller
-- [ ] API and chat page
-- [ ] Live run on BITS Prayogshala, evidence and report
+All inputs and output lots in the demo are synthetic. Mixing rules are specific to the supplied compatibility matrix. The rule-based interpreter handles documented phrasings, and unclear requests may require clarification. Flask keeps dialogue context in a signed session cookie. Use a stable `FLASK_SECRET_KEY` to retain sessions across restarts, and keep the key outside the repository. The JSON store uses an in-process lock. The [interface guide](docs/INTERFACES.md) explains the data flow and storage guarantees.
 
 ## License
 
