@@ -2,7 +2,7 @@
 
 import re
 
-from interpretation import intake_fields
+from interpretation import explicit_ids, intake_fields, refuses_intake
 from models import Status
 from policy import RuleError
 
@@ -100,6 +100,14 @@ def execute(message, action, state, store):
     """Dispatch an interpreted intent and prepare the reply from the tool result."""
     intent = action["intent"]
     prior = state.pop("pending_intake", None)
+    if (prior or intent == "register_batch") and refuses_intake(message):
+        ids = explicit_ids(message)
+        if prior:
+            if not ids or not prior["ids"] or ids == prior["ids"]:
+                return reply("success", "Batch registration cancelled. Nothing was saved.")
+            state["pending_intake"] = prior
+            return reply("clarification", f"I still have an unfinished intake for {prior['ids'][0]}.")
+        return reply("clarification", "Start with Register when you want to save a batch.")
     intake_follow_up = prior and intent == "help"
     if intake_follow_up:
         # A bare follow-up such as "100% cotton" completes the intake in progress.

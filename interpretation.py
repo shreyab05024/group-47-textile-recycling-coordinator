@@ -144,12 +144,19 @@ MIX_WORDS = r"\b(?:mix\w*|compatib\w*|combin\w*|blend\w*|together|(?:work|go|oka
 LOT_VERBS = r"\b(?:create|make|build|form|produce|generate|turn|combine|mix|put)\b"
 TRACE_PHRASES = r"\b(?:end(?:ed)? up in|went into|go(?:es)? into|made up|make up|came from|come from|source[sd]? of|what(?:'s| is| was) in|contents? of)\b"
 REGISTER_START = r"^(?:please\s+)?(?:register|add|record(?: intake)?|log|intake|received?|new (?:bale|batch))\b"
+INTAKE_REFUSAL = re.compile(
+    r"\b(?:not|never|\w+n['’]t)\s+(?:(?:yet|ever)\s+)?(?:register|add|record|log|intake)\b", re.I
+)
 DISPOSITION_COMMAND = re.compile(
     r"(?:^(?:please\s+)?|[,.;]\s*please\s+)"
     r"(?:(?P<reject>reject|get rid of|scrap|discard)|(?P<release>release)|"
     r"(?P<hold>hold|quarantine|isolate|(?:put|set|place)\s+[\w-]+\s+(?:on hold|aside)))\b"
 )
 DISPOSITION_QUALIFIER = re.compile(r"\b(?:no|not|never|if|unless|\w+n['’]t)\b")
+
+
+def refuses_intake(message):
+    return bool(INTAKE_REFUSAL.search(request_text(message)))
 
 
 def interpret_demo(message):
