@@ -1,8 +1,5 @@
-# Source reuse and AI assistance
+# AI assistance
 
-## Reused project code
-
-The earlier Group 47 implementation is in [the original coordinator repository](https://github.com/2025ab05295-cyber/group-47-textile-coordinator-agent/tree/ff9009f30cc361d1f2b743aed7a1fabd398a1ef1). Its conversation controller was ported to the team repository in [B8](https://github.com/shreyab05024/group-47-textile-recycling-coordinator/commit/d4b9db4), adapting the original dictionary store calls to the team's `Batch`, `OutputLot`, `Status`, and `BatchStore` interfaces. The Prayogshala workflow and several scenario ideas were also adapted from that repository. The team repository and its own commit history are the submission references.
 
 ## AI assistance
 
