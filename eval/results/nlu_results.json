@@ -6,121 +6,113 @@
   "results": [
     {
       "interpreter": "rule-based",
-      "utterances": 60,
-      "repeats": 20,
-      "intent_accuracy": 0.867,
+      "utterances": 108,
+      "repeats": 80,
+      "intent_accuracy": 0.944,
       "intent_accuracy_by_group": {
         "documented": 1.0,
         "heldout": 1.0,
         "outofscope": 1.0,
-        "hard": 0.2
+        "hard": 1.0,
+        "extended": 1.0,
+        "unseen": 0.7
       },
-      "macro_f1": 0.89,
+      "macro_f1": 0.951,
       "per_intent": {
         "register_batch": {
           "precision": 1.0,
-          "recall": 0.875,
-          "f1": 0.933,
-          "support": 8
+          "recall": 0.923,
+          "f1": 0.96,
+          "support": 13
         },
         "check_mix": {
           "precision": 1.0,
-          "recall": 0.75,
-          "f1": 0.857,
-          "support": 8
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 13
         },
         "set_disposition": {
           "precision": 1.0,
-          "recall": 0.714,
-          "f1": 0.833,
-          "support": 7
+          "recall": 0.929,
+          "f1": 0.963,
+          "support": 14
         },
         "create_output_lot": {
           "precision": 1.0,
-          "recall": 0.857,
-          "f1": 0.923,
-          "support": 7
+          "recall": 0.909,
+          "f1": 0.952,
+          "support": 11
         },
         "trace_output_lot": {
           "precision": 1.0,
-          "recall": 0.833,
-          "f1": 0.909,
-          "support": 6
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 11
         },
         "query_batch": {
           "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0,
-          "support": 6
+          "recall": 0.818,
+          "f1": 0.9,
+          "support": 11
         },
         "list_batches": {
           "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0,
-          "support": 5
+          "recall": 0.889,
+          "f1": 0.941,
+          "support": 9
         },
         "explain_disposition": {
           "precision": 1.0,
-          "recall": 0.8,
-          "f1": 0.889,
-          "support": 5
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 10
         },
         "help": {
-          "precision": 0.5,
+          "precision": 0.727,
           "recall": 1.0,
-          "f1": 0.667,
-          "support": 8
+          "f1": 0.842,
+          "support": 16
         }
       },
-      "id_exact_match": 0.867,
+      "id_exact_match": 0.954,
       "slot_accuracy": 1.0,
       "slot_cases": 13,
-      "out_of_scope_wrongly_acted_on": "0/8",
+      "out_of_scope_wrongly_acted_on": "0/16",
       "model_failures": 0,
       "latency_ms": {
-        "median": 0.019,
-        "p95": 0.046,
-        "max": 0.068
+        "median": 0.01,
+        "p95": 0.028,
+        "max": 0.052
       },
       "intent_misses": [
         {
-          "text": "T101 and T103, can they go together?",
-          "expected": "check_mix",
-          "got": "help"
-        },
-        {
-          "text": "I want to know whether T101 is okay with T103",
-          "expected": "check_mix",
-          "got": "help"
-        },
-        {
-          "text": "Put T102 aside, the bale is wet",
+          "text": "let T103 go, the inspection passed",
           "expected": "set_disposition",
           "got": "help"
         },
         {
-          "text": "get rid of T104, it is contaminated",
-          "expected": "set_disposition",
+          "text": "what's the current state of T102",
+          "expected": "query_batch",
           "got": "help"
         },
         {
-          "text": "what happened to T104",
-          "expected": "explain_disposition",
+          "text": "is T101 still available",
+          "expected": "query_batch",
           "got": "help"
         },
         {
-          "text": "new bale T301: all cotton, 25 kg",
+          "text": "we got a new batch T402: 100% cotton, 15 kg",
           "expected": "register_batch",
           "got": "help"
         },
         {
-          "text": "make a lot out of T101 plus T103",
+          "text": "I'd like to merge T101 and T103 into one lot",
           "expected": "create_output_lot",
           "got": "help"
         },
         {
-          "text": "which lot did T101 end up in",
-          "expected": "trace_output_lot",
+          "text": "are there any batches on hold",
+          "expected": "list_batches",
           "got": "help"
         }
       ],

@@ -4,34 +4,34 @@ Run on Windows-10-10.0.26200-SP0, Python 3.10.11.
 
 | Interpreter | Utterances | Intent acc. | Macro-F1 | ID exact | Slot acc. | Wrong action on out-of-scope | Median ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| rule-based | 60 | 0.867 | 0.89 | 0.867 | 1.0 | 0/8 | 0.019 | 0.046 |
+| rule-based | 108 | 0.944 | 0.951 | 0.954 | 1.0 | 0/16 | 0.01 | 0.028 |
 
 ## rule-based: accuracy by group
 
 - documented: 1.0
 - heldout: 1.0
 - outofscope: 1.0
-- hard: 0.2
+- hard: 1.0
+- extended: 1.0
+- unseen: 0.7
 
 Per intent (precision / recall / F1 / support):
 
-- register_batch: 1.0 / 0.875 / 0.933 / 8
-- check_mix: 1.0 / 0.75 / 0.857 / 8
-- set_disposition: 1.0 / 0.714 / 0.833 / 7
-- create_output_lot: 1.0 / 0.857 / 0.923 / 7
-- trace_output_lot: 1.0 / 0.833 / 0.909 / 6
-- query_batch: 1.0 / 1.0 / 1.0 / 6
-- list_batches: 1.0 / 1.0 / 1.0 / 5
-- explain_disposition: 1.0 / 0.8 / 0.889 / 5
-- help: 0.5 / 1.0 / 0.667 / 8
+- register_batch: 1.0 / 0.923 / 0.96 / 13
+- check_mix: 1.0 / 1.0 / 1.0 / 13
+- set_disposition: 1.0 / 0.929 / 0.963 / 14
+- create_output_lot: 1.0 / 0.909 / 0.952 / 11
+- trace_output_lot: 1.0 / 1.0 / 1.0 / 11
+- query_batch: 1.0 / 0.818 / 0.9 / 11
+- list_batches: 1.0 / 0.889 / 0.941 / 9
+- explain_disposition: 1.0 / 1.0 / 1.0 / 10
+- help: 0.727 / 1.0 / 0.842 / 16
 
 Intent misses:
 
-- "T101 and T103, can they go together?" expected check_mix, got help
-- "I want to know whether T101 is okay with T103" expected check_mix, got help
-- "Put T102 aside, the bale is wet" expected set_disposition, got help
-- "get rid of T104, it is contaminated" expected set_disposition, got help
-- "what happened to T104" expected explain_disposition, got help
-- "new bale T301: all cotton, 25 kg" expected register_batch, got help
-- "make a lot out of T101 plus T103" expected create_output_lot, got help
-- "which lot did T101 end up in" expected trace_output_lot, got help
+- "let T103 go, the inspection passed" expected set_disposition, got help
+- "what's the current state of T102" expected query_batch, got help
+- "is T101 still available" expected query_batch, got help
+- "we got a new batch T402: 100% cotton, 15 kg" expected register_batch, got help
+- "I'd like to merge T101 and T103 into one lot" expected create_output_lot, got help
+- "are there any batches on hold" expected list_batches, got help

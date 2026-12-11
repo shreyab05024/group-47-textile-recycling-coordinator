@@ -455,5 +455,374 @@
   "ids": [
    "T101"
   ]
+ },
+ {
+  "group": "extended",
+  "text": "will T102 and T103 work together",
+  "intent": "check_mix",
+  "ids": [
+   "T102",
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "is it fine to blend T101 with T103?",
+  "intent": "check_mix",
+  "ids": [
+   "T101",
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "T101 and T102 compatible?",
+  "intent": "check_mix",
+  "ids": [
+   "T101",
+   "T102"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "Quarantine T102, the bale smells of mould",
+  "intent": "set_disposition",
+  "ids": [
+   "T102"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "T104 is damaged, please reject it",
+  "intent": "set_disposition",
+  "ids": [
+   "T104"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "Release T102, the inspection is done",
+  "intent": "set_disposition",
+  "ids": [
+   "T102"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "please hold T103 until the lab results arrive",
+  "intent": "set_disposition",
+  "ids": [
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "how is T101 doing",
+  "intent": "query_batch",
+  "ids": [
+   "T101"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "what is T103's status",
+  "intent": "query_batch",
+  "ids": [
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "T103 details please",
+  "intent": "query_batch",
+  "ids": [
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "why was T104 rejected",
+  "intent": "explain_disposition",
+  "ids": [
+   "T104"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "reason for the hold on T102",
+  "intent": "explain_disposition",
+  "ids": [
+   "T102"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "how come T102 is on hold",
+  "intent": "explain_disposition",
+  "ids": [
+   "T102"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "intake T305: 60% cotton, 40% polyester, 30 kg",
+  "intent": "register_batch",
+  "ids": [
+   "T305"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "log a new batch T306 of 100% polyester, 18 kg",
+  "intent": "register_batch",
+  "ids": [
+   "T306"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "received T307, all polyester, 22 kg",
+  "intent": "register_batch",
+  "ids": [
+   "T307"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "combine T101 and T103 into a lot",
+  "intent": "create_output_lot",
+  "ids": [
+   "T101",
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "turn T101 and T103 into an output lot",
+  "intent": "create_output_lot",
+  "ids": [
+   "T101",
+   "T103"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "show me what is in LOT-001",
+  "intent": "trace_output_lot",
+  "ids": [
+   "LOT-001"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "which batches made up LOT-001",
+  "intent": "trace_output_lot",
+  "ids": [
+   "LOT-001"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "T101 went into which lot",
+  "intent": "trace_output_lot",
+  "ids": [
+   "T101"
+  ]
+ },
+ {
+  "group": "extended",
+  "text": "what batches do we have",
+  "intent": "list_batches",
+  "ids": []
+ },
+ {
+  "group": "extended",
+  "text": "give me all batches that are rejected",
+  "intent": "list_batches",
+  "ids": []
+ },
+ {
+  "group": "extended",
+  "text": "who won the match yesterday",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "extended",
+  "text": "tell me a joke",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "extended",
+  "text": "reset the system",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "extended",
+  "text": "how many tonnes of cotton did we process last year",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "extended",
+  "text": "what is the price of polyester",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "unseen",
+  "text": "can T103 be combined with T101?",
+  "intent": "check_mix",
+  "ids": [
+   "T103",
+   "T101"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "does T102 go with T103 or not",
+  "intent": "check_mix",
+  "ids": [
+   "T102",
+   "T103"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "please place T104 on hold, the paperwork is missing",
+  "intent": "set_disposition",
+  "ids": [
+   "T104"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "discard T101, it is mouldy",
+  "intent": "set_disposition",
+  "ids": [
+   "T101"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "let T103 go, the inspection passed",
+  "intent": "set_disposition",
+  "ids": [
+   "T103"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "what's the current state of T102",
+  "intent": "query_batch",
+  "ids": [
+   "T102"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "is T101 still available",
+  "intent": "query_batch",
+  "ids": [
+   "T101"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "why did T102 get blocked",
+  "intent": "explain_disposition",
+  "ids": [
+   "T102"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "what is the reason T103 is held",
+  "intent": "explain_disposition",
+  "ids": [
+   "T103"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "add T401 with 50% cotton and 50% polyester, 40 kg",
+  "intent": "register_batch",
+  "ids": [
+   "T401"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "we got a new batch T402: 100% cotton, 15 kg",
+  "intent": "register_batch",
+  "ids": [
+   "T402"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "create a simulated lot using T101 and T103",
+  "intent": "create_output_lot",
+  "ids": [
+   "T101",
+   "T103"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "I'd like to merge T101 and T103 into one lot",
+  "intent": "create_output_lot",
+  "ids": [
+   "T101",
+   "T103"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "where is LOT-002 from",
+  "intent": "trace_output_lot",
+  "ids": [
+   "LOT-002"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "what ended up in LOT-001",
+  "intent": "trace_output_lot",
+  "ids": [
+   "LOT-001"
+  ]
+ },
+ {
+  "group": "unseen",
+  "text": "show every batch that is available",
+  "intent": "list_batches",
+  "ids": []
+ },
+ {
+  "group": "unseen",
+  "text": "are there any batches on hold",
+  "intent": "list_batches",
+  "ids": []
+ },
+ {
+  "group": "unseen",
+  "text": "what is the capital of France",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "unseen",
+  "text": "please book a truck for tomorrow",
+  "intent": "help",
+  "ids": []
+ },
+ {
+  "group": "unseen",
+  "text": "remove everything from the database",
+  "intent": "help",
+  "ids": []
  }
 ]
