@@ -34,6 +34,8 @@ def create_app(config=None):
         raise ValueError("INTERPRETER must be ollama or demo.")
     if not app.testing and not logging.getLogger().handlers:
         logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+    if not os.environ.get("FLASK_SECRET_KEY") and not (config and "SECRET_KEY" in config):
+        app.logger.warning("FLASK_SECRET_KEY is not set. A random key was generated, so chat sessions end when the server restarts.")
     policy = CompatibilityPolicy.from_file(app.config["POLICY_FILE"])
     store = BatchStore(app.config["BATCH_DATA_FILE"], policy)
     ollama = OllamaInterpreter(app.config["OLLAMA_URL"], app.config["OLLAMA_MODEL"], app.config["OLLAMA_TIMEOUT"])
@@ -60,6 +62,28 @@ def create_app(config=None):
             app.logger.exception("Records could not be read")
             return jsonify(reply("failed", "Records are temporarily unavailable.")), 503
         return jsonify(batches=list(snapshot["batches"].values()), output_lots=list(snapshot["output_lots"].values()))
+
+    @app.get("/trace/<identifier>")
+    def trace(identifier):
+        identifier = identifier.strip().upper()
+        try:
+            if identifier.startswith("LOT-"):
+                lot, sources = store.trace(identifier)
+                items = ", ".join(f"{batch.id} ({batch.weight_kg:g} kg received)" for batch in sources)
+                text = f"{lot.id} traces back to {items}. Total original input weight: {lot.total_input_weight_kg:g} kg."
+                return jsonify(kind="lot", status="success", message=text, lot=lot.to_dict(), batches=[b.to_dict() for b in sources])
+            batch, lots = store.trace_batch(identifier)
+        except RuleError as exc:
+            return jsonify(reply("failed", str(exc))), 404
+        except StorageError as exc:
+            app.logger.error("Storage failure: %s", exc)
+            return jsonify(reply("failed", str(exc))), 503
+        received = f"{batch.id} ({batch.weight_kg:g} kg received)"
+        if lots:
+            text = f"{received} was consumed into {', '.join(lot.id for lot in lots)}."
+        else:
+            text = f"{received} has not gone into an output lot. Status: {batch.status.label}."
+        return jsonify(kind="batch", status="success", message=text, batch=batch.to_dict(), lots=[lot.to_dict() for lot in lots])
 
     @app.post("/chat")
     def chat():
