@@ -251,6 +251,29 @@ def stated_status(text):
     return None
 
 
+def _finite_model_number(value):
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _validate_model_fields(action):
+    weight = action.get("weight_kg")
+    composition = action.get("composition")
+    status = action.get("status")
+    reason = action.get("reason")
+    if (
+        (weight is not None and not _finite_model_number(weight))
+        or (composition is not None and (
+            not isinstance(composition, dict) or not all(_finite_model_number(p) for p in composition.values())
+        ))
+        or status not in SCHEMA["properties"]["status"]["enum"]
+        or (reason is not None and not isinstance(reason, str))
+    ):
+        raise RuntimeError("Ollama returned invalid field values.")
+
+
 class OllamaInterpreter:
     """Call Ollama and verify the intent, identifiers and stated fields."""
 
@@ -279,4 +302,5 @@ class OllamaInterpreter:
         action["ids"] = [value.upper() for value in ids]
         if action["intent"] != "help" and action["ids"] != explicit_ids(message):
             raise RuntimeError("Ollama could not verify the extracted identifiers.")
+        _validate_model_fields(action)
         return verify_fields(action, message)
