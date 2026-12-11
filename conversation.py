@@ -2,7 +2,7 @@
 
 import re
 
-from interpretation import intake_fields
+from interpretation import explicit_ids, intake_fields, refuses_intake
 from models import Status
 from policy import RuleError
 
@@ -99,7 +99,15 @@ def trace_forward(batch_id, state, store):
 def execute(message, action, state, store):
     """Dispatch an interpreted intent and prepare the reply from the tool result."""
     intent = action["intent"]
-    prior = state.pop("pending_intake", None)
+    prior = state.get("pending_intake")
+    if (prior or intent == "register_batch") and refuses_intake(message):
+        ids = explicit_ids(message)
+        if prior:
+            if not ids or not prior["ids"] or ids == prior["ids"]:
+                state.pop("pending_intake")
+                return reply("success", "Batch registration cancelled. Nothing was saved.")
+            return reply("clarification", f"I still have an unfinished intake for {prior['ids'][0]}.")
+        return reply("clarification", "Start with Register when you want to save a batch.")
     intake_follow_up = prior and intent == "help"
     if intake_follow_up:
         # A bare follow-up such as "100% cotton" completes the intake in progress.
@@ -109,18 +117,17 @@ def execute(message, action, state, store):
     ids = action["ids"]
     if prior and intent == "register_batch" and prior.get("ids") and ids and ids != prior["ids"]:
         if intake_follow_up:
-            state["pending_intake"] = prior
             return reply("clarification", f"I have an unfinished intake for {prior['ids'][0]}. "
                          "Continue that intake, or say Register followed by the new batch ID.")
         # An explicit registration for another batch starts a separate intake.
+        state.pop("pending_intake")
         prior = None
     if action.get("error"):
-        if prior:
-            state["pending_intake"] = prior
         return reply("failed", action["error"])
     if intent == "help":
         return reply("clarification", "Try registering a batch, checking a mix, putting a batch on hold, asking for a batch status, or tracing an output lot.")
     if intent == "register_batch":
+        state.pop("pending_intake", None)
         return register(message, action, state, store, prior or {})
     if intent == "trace_output_lot":
         if not ids and re.search(r"\b(it|that lot|this lot)\b", message, re.I) and state.get("last_lot"):

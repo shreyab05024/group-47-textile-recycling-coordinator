@@ -10,6 +10,7 @@ import json
 import math
 import re
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 
 from models import Batch, Classification, Status
@@ -142,13 +143,12 @@ class CompatibilityPolicy:
         return classification
 
     def _check_blend_tolerance(self, batches: list[Batch]) -> None:
-        first = batches[0]
-        for batch in batches[1:]:
-            fibres = set(first.composition) | set(batch.composition)
-            gap = max(abs(first.composition.get(f, 0) - batch.composition.get(f, 0)) for f in fibres)
+        for left, right in combinations(batches, 2):
+            fibres = set(left.composition) | set(right.composition)
+            gap = max(abs(left.composition.get(f, 0) - right.composition.get(f, 0)) for f in fibres)
             if gap > self.blend_tolerance_pct:
                 raise RuleError(
-                    f"Blends {first.id} and {batch.id} differ by {gap:g} percentage points; "
+                    f"Blends {left.id} and {right.id} differ by {gap:g} percentage points; "
                     f"the demo policy allows {self.blend_tolerance_pct:g}.",
                     "ids",
                 )

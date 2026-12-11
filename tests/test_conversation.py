@@ -52,6 +52,18 @@ def test_missing_composition_retains_id_weight_and_supplier(say, chat_client):
     assert (batch["weight_kg"], batch["supplier"]) == (50, "Mill P808")
 
 
+@pytest.mark.parametrize(("query", "status"), [
+    ("What is the status of T102?", "success"),
+    ("What is the status of T999?", "failed"),
+])
+def test_unfinished_intake_survives_an_unrelated_status_query(say, chat_client, query, status):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    say(query, status)
+    assert "registered as cotton" in say("100% cotton.")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
+
+
 def test_supplier_only_turn_updates_pending_intake(say, chat_client):
     say("Register T104, 20 kg.", "clarification")
     text = say("Vendor LoomWorks.", "clarification")
@@ -88,6 +100,35 @@ def test_same_batch_follow_up_retains_intake_fields(say, chat_client, prefix):
     say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
     say(f"{prefix}T105, 100% polyester.")
     batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
+
+
+@pytest.mark.parametrize("mode", ["demo", "ollama"])
+def test_negated_intake_cancels_the_draft_without_writing(tmp_path, mode):
+    app = create_app({"TESTING": True, "INTERPRETER": mode, "BATCH_DATA_FILE": tmp_path / "records.json"})
+    client = app.test_client()
+
+    def send(text, ids):
+        action = {"intent": "register_batch", "ids": ids}
+        model_response = io.BytesIO(json.dumps({"message": {"content": json.dumps(action)}}).encode())
+        with patch("interpretation.urlopen", return_value=model_response):
+            return client.post("/chat", json={"message": text}).get_json()
+
+    before = client.get("/records").get_json()
+    assert send("Register T105, 5 kg, supplier LoomWorks.", ["T105"])["status"] == "clarification"
+    refusal = send("Don't register T105, 100% polyester.", ["T105"])
+    assert refusal["status"] == "success"
+    assert "registration cancelled" in refusal["message"]
+    assert send("100% polyester.", [])["status"] == "clarification"
+    assert client.get("/records").get_json() == before
+
+
+def test_negated_intake_for_another_batch_preserves_the_draft(say, chat_client):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    assert "unfinished intake for T105" in say("Do not register T106, 100% polyester.", "clarification")
+    say("100% cotton.")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert "T106" not in batches
     assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
 
 
