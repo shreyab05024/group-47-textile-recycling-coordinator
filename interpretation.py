@@ -8,11 +8,15 @@ from urllib.request import Request, urlopen
 ID = r"\b[A-Z][A-Z0-9-]*\d[A-Z0-9-]*\b"
 NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
 WEIGHT = re.compile(rf"(?<![\w.,])({NUMBER})\s*(kgs?|kilograms?|kilos?|tonnes?|tons?|t)\b", re.I)
-PERCENT = re.compile(rf"(?<![\w.,])({NUMBER})\s*%\s*([a-z]+)", re.I)
+PERCENT = re.compile(rf"(?<![\w.,])({NUMBER})\s*(?:%|percent|per\s*cent|pct)\s*(?:of\s+)?([a-z]+)", re.I)
 UNKNOWN = re.compile(r"\b(unknown|not known|undeclared|unlabell?ed|no composition|don'?t know)\b", re.I)
 REASON_START = re.compile(r"\b(?:because|due to|since|reason\s*:)\s*", re.I)
 SUPPLIER = re.compile(r"\b(?:supplier|vendor)\s*:?\s*[A-Za-z0-9&'-]+", re.I)
-STATUS_WORDS = {"ON_HOLD": r"\bhold", "REJECTED": r"\breject", "AVAILABLE": r"\brelease"}
+STATUS_WORDS = {
+    "ON_HOLD": r"\bhold|\bquarantin|\baside|\bisolat",
+    "REJECTED": r"\breject|\bget rid of|\bscrap|\bdiscard",
+    "AVAILABLE": r"\brelease",
+}
 ACTIONS = ("register_batch", "check_mix", "set_disposition", "create_output_lot",
            "trace_output_lot", "query_batch", "list_batches", "explain_disposition", "help")
 STATUSES = {"hold": "ON_HOLD", "reject": "REJECTED", "release": "AVAILABLE"}
@@ -115,27 +119,49 @@ def list_filter(message):
     return None
 
 
+QUESTION_START = r"^(?:can|could|are|is|check|would|will|do|does|should|may|whether|i (?:want|would like|'d like) to know)\b"
+ASKING_START = r"^(?:why|what|how|can|could|is|are|which|where|who|does|did|will|do|should|may)\b"
+MIX_WORDS = r"\b(?:mix\w*|compatib\w*|combin\w*|blend\w*|together|(?:work|go|okay|ok|fine) with)\b"
+LOT_VERBS = r"\b(?:create|make|build|form|produce|generate|turn|combine|mix|put)\b"
+TRACE_PHRASES = r"\b(?:end(?:ed)? up in|went into|go(?:es)? into|made up|make up|came from|come from|source[sd]? of|what(?:'s| is| was) in|contents? of)\b"
+REGISTER_START = r"^(?:please\s+)?(?:register|add|record(?: intake)?|log|intake|received?|new (?:bale|batch))\b"
+DISPOSITIONS = (
+    ("REJECTED", r"\b(?:reject\w*|get rid of|scrap|discard)\b"),
+    ("AVAILABLE", r"\brelease\b"),
+    ("ON_HOLD", r"\b(?:hold|quarantine|isolate)\b|\b(?:put|set)\b.*\baside\b"),
+)
+
+
 def interpret_demo(message):
     """Recognize the documented examples and common variants without a model."""
     lower = message.lower()
     ids = explicit_ids(message)
-    if re.match(r"^(?:please\s+)?(?:register|add|record intake)\b", lower):
+    if re.match(REGISTER_START, lower) and (ids or re.match(r"^(?:please\s+)?(?:register|add|record)", lower)):
         return {"intent": "register_batch", **intake_fields(message)}
     if re.match(r"^(?:where|trace|show (?:the )?sources|what went into)\b", lower):
         return {"intent": "trace_output_lot", "ids": ids}
-    if re.match(r"^(?:why|what(?:'s| is| was) the reason)\b", lower):
+    if re.search(TRACE_PHRASES, lower) or re.search(r"\bwhich lot\b", lower):
+        if re.search(r"\blot\b", lower) or any(value.startswith("LOT") for value in ids):
+            return {"intent": "trace_output_lot", "ids": ids}
+    if re.match(r"^(?:why|how come|what(?:'s| is| was) the reason|what happened to)\b", lower) or re.match(r"^(?:the )?(?:reason|explanation)\b", lower):
         return {"intent": "explain_disposition", "ids": ids}
-    if re.match(r"^(?:please\s+)?(?:list|show|which|how many)\b", lower) and re.search(r"\bbatch(?:es)?\b", lower) and not ids:
+    if re.match(r"^(?:please\s+)?(?:list|show|which|how many|what|give me|display)\b", lower) and re.search(r"\bbatch(?:es)?\b", lower) and not ids:
         return {"intent": "list_batches", "ids": [], "status": list_filter(message)}
-    if re.search(r"\b(?:status|details|info|information)\b", lower) or re.match(r"^(?:show|tell me about)\b", lower):
+    if re.search(r"\b(?:status|details|info|information)\b", lower) or re.match(r"^(?:show|tell me about|how is|how's)\b", lower):
         if ids or re.search(r"\b(?:it|this batch|that batch)\b", lower):
             return {"intent": "query_batch", "ids": ids}
-    status = re.match(r"^(?:please\s+)?(?:put\b.*?\bon\s+)?(hold|reject|release)\b", lower)
-    if status:
-        return {"intent": "set_disposition", "ids": ids, "status": STATUSES[status[1]], "reason": parse_reason(message)}
-    if re.match(r"^(?:can|could|are|is|check|would)\b", lower) and re.search(r"\b(?:mix\w*|compatib\w*|combin\w*)\b", lower):
+    if re.search(MIX_WORDS, lower) and (re.match(QUESTION_START, lower) or lower.rstrip().endswith("?")) and not re.match(LOT_VERBS, lower):
         return {"intent": "check_mix", "ids": ids}
-    if re.match(r"^(?:please\s+)?(?:create\b.*?\blot\b|mix\b|combine\b)", lower):
+    explicit = re.match(r"^(?:please\s+)?(?:put\b.*?\bon\s+)?(hold|reject|release)\b", lower)
+    if explicit:
+        return {"intent": "set_disposition", "ids": ids, "status": STATUSES[explicit[1]], "reason": parse_reason(message)}
+    if ids and not re.match(ASKING_START, lower):
+        for status, pattern in DISPOSITIONS:
+            if re.search(pattern, lower):
+                return {"intent": "set_disposition", "ids": ids, "status": status, "reason": parse_reason(message)}
+    if re.search(r"\blot\b", lower) and re.search(LOT_VERBS, lower) and not re.match(ASKING_START, lower):
+        return {"intent": "create_output_lot", "ids": ids}
+    if re.match(r"^(?:please\s+)?(?:mix|combine)\b", lower):
         return {"intent": "create_output_lot", "ids": ids}
     return {"intent": "help", "ids": []}
 
