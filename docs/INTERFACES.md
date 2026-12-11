@@ -46,6 +46,7 @@ store = BatchStore("data/records.json", CompatibilityPolicy.from_file("config/co
 | `get_batch(batch_id)` | `Batch` | batch not found |
 | `list_batches(status=None)` | `list[Batch]` | never |
 | `overview()` | `Records` with `.batches` and `.lots` dicts, and `.to_dict()` for JSON | never |
+| `audit_entries(batch_id=None, limit=None)` | `list[dict]` of `at`, `action`, `ids`, `detail`, oldest first; damaged lines are skipped | never (`ValueError` if `limit` < 1) |
 
 Every method can also raise `StorageError` when the records file can't be read or written.
 Treat that as "nothing was done" and say so.

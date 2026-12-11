@@ -120,3 +120,41 @@ def test_audit_failure_does_not_undo_a_saved_change(store, caplog):
     batch = store.register("T101", 50, {"cotton": 100})
     assert store.get_batch("T101") == batch
     assert "Audit log" in caplog.text
+
+
+# ---------- audit log reader ----------
+
+
+def test_audit_entries_follow_changes_in_order(store):
+    assert store.audit_entries() == []
+    store.register("T104", 25, {"cotton": 100})
+    store.set_disposition("T102", Status.ON_HOLD, "Label is torn.")
+    store.create_output_lot(["T103", "T104"])
+
+    entries = store.audit_entries()
+    assert [entry["action"] for entry in entries] == ["register", "set_disposition", "create_output_lot"]
+    assert entries[1]["detail"] == "ON_HOLD"
+    assert [entry["action"] for entry in store.audit_entries("T104")] == ["register", "create_output_lot"]
+    assert store.audit_entries("T999") == []
+    assert [entry["action"] for entry in store.audit_entries(limit=1)] == ["create_output_lot"]
+
+
+def test_rejected_change_is_not_audited(store):
+    with pytest.raises(RuleError):
+        store.create_output_lot(["T102", "T103"])  # polyester and cotton cannot mix
+    assert store.audit_entries() == []
+
+
+def test_audit_reader_skips_damaged_lines(store, caplog):
+    store.register("T104", 25, {"cotton": 100})
+    with store.audit_path.open("a", encoding="utf-8") as audit_log:
+        audit_log.write("not json\n\n" + json.dumps({"action": "x"}) + "\n")
+    store.set_disposition("T104", Status.REJECTED, "Wet bale.")
+
+    assert [entry["action"] for entry in store.audit_entries()] == ["register", "set_disposition"]
+    assert "Skipping unreadable line" in caplog.text
+
+
+def test_audit_reader_rejects_bad_limit(store):
+    with pytest.raises(ValueError):
+        store.audit_entries(limit=0)

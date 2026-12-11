@@ -157,6 +157,35 @@ class BatchStore:
 
         return self._change("create_output_lot", list(batch_ids), change)
 
+    def audit_entries(self, batch_id: str | None = None, limit: int | None = None) -> list[dict]:
+        """Audit log entries, oldest first; optionally only those naming ``batch_id``.
+
+        A line that cannot be parsed is skipped with a warning, because the log is a record of
+        changes already saved and must not stop the records from being read.
+        """
+        if limit is not None and limit < 1:
+            raise ValueError("limit must be at least 1.")
+        try:
+            lines = self.audit_path.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            return []
+        except OSError as exc:
+            raise StorageError(f"Audit log {self.audit_path} could not be read.") from exc
+        entries = []
+        for number, line in enumerate(lines, start=1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                entry = None
+            if not isinstance(entry, dict) or not isinstance(entry.get("ids"), list):
+                log.warning("Skipping unreadable line %d in audit log %s", number, self.audit_path)
+                continue
+            if batch_id is None or batch_id in entry["ids"]:
+                entries.append(entry)
+        return entries[-limit:] if limit else entries
+
     # ---------- internals ----------
 
     def _new_batch(self, batch_id: str, weight: float, composition: dict, supplier: str | None) -> Batch:
