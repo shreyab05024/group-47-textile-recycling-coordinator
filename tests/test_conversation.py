@@ -36,6 +36,23 @@ def test_supplier_only_turn_updates_pending_intake(say, chat_client):
     assert next(batch for batch in records["batches"] if batch["id"] == "T104")["supplier"] == "LoomWorks"
 
 
+def test_new_batch_does_not_inherit_incomplete_intake(say, chat_client):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    assert "intake weight" in say("Register T106, 100% polyester.", "clarification")
+    assert {batch["id"] for batch in chat_client.get("/records").get_json()["batches"]} == {"T102", "T103"}
+    say("20 kg")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert "T105" not in batches
+    assert (batches["T106"]["weight_kg"], batches["T106"]["supplier"]) == (20, None)
+
+
+def test_explicit_follow_up_for_same_batch_retains_intake_fields(say, chat_client):
+    say("Register T105, 5 kg, supplier LoomWorks.", "clarification")
+    say("Register T105, 100% polyester.")
+    batches = {batch["id"]: batch for batch in chat_client.get("/records").get_json()["batches"]}
+    assert (batches["T105"]["weight_kg"], batches["T105"]["supplier"]) == (5, "LoomWorks")
+
+
 def test_cancelled_intake_does_not_carry_supplier_to_next_batch(say, chat_client):
     say("Register T101, 20 kg, supplier LoomWorks.", "clarification")
     assert "registration cancelled" in say("Cancel")
