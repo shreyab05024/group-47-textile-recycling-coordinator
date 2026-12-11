@@ -19,7 +19,7 @@ nothing else from it. Owner: Shreya Acharya. Ask before changing a signature her
 | Name | Signature | Notes |
 |---|---|---|
 | `RuleError` | `RuleError(message, field)` | Raised for anything the operator can correct. `field` is `"ids"`, `"weight_kg"`, `"composition"`, `"status"` or `"reason"`. `str(error)` is a complete sentence for the reply |
-| `CompatibilityPolicy.from_file` | `(path) -> CompatibilityPolicy` | Reads `config/compatibility.json` |
+| `CompatibilityPolicy.from_file` | `(path) -> CompatibilityPolicy` | Reads `config/compatibility.json`; raises `PolicyConfigError` naming the bad setting |
 | `validate_batch_id` | `(batch_id) -> str` | IDs look like `T101` or `LOT-001` (upper case, at least one digit, at most 20 characters) |
 
 Callers normally don't need the policy directly: `BatchStore` applies it on every change.
