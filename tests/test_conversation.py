@@ -17,6 +17,31 @@ def test_disposition_words_in_the_reason_do_not_change_the_command(say, chat_cli
     assert batch["history"][-1]["reason"] == "the label says reject"
 
 
+@pytest.mark.parametrize("message", [
+    "Don't release T102 because the label is still torn.",
+    "Please don’t release T102 because the label is still torn.",
+    "Should I release T102 because a new label arrived?",
+    "Release T102 if a new label arrives.",
+    "T102 was released because the label was replaced.",
+])
+@pytest.mark.parametrize("mode", ["demo", "ollama"])
+def test_non_commands_do_not_release_a_held_batch(tmp_path, message, mode):
+    app = create_app({"TESTING": True, "INTERPRETER": mode, "BATCH_DATA_FILE": tmp_path / "records.json"})
+    client = app.test_client()
+
+    def send(text):
+        action = {"intent": "set_disposition", "ids": ["T102"]}
+        response = io.BytesIO(json.dumps({"message": {"content": json.dumps(action)}}).encode())
+        with patch("interpretation.urlopen", return_value=response):
+            return client.post("/chat", json={"message": text}).get_json()
+
+    assert send("Hold T102 because the label is torn.")["status"] == "success"
+    before = client.get("/records").get_json()
+    assert send(message)["status"] == "clarification"
+    assert client.get("/records").get_json() == before
+    assert send("Release T102 because the label was replaced.")["status"] == "success"
+
+
 def test_missing_composition_retains_id_weight_and_supplier(say, chat_client):
     text = say('Register T101, 50 kg, supplier "Mill P808".', "clarification")
     assert "I have T101, 50 kg, supplier Mill P808" in text

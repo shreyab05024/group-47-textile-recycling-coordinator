@@ -144,12 +144,12 @@ MIX_WORDS = r"\b(?:mix\w*|compatib\w*|combin\w*|blend\w*|together|(?:work|go|oka
 LOT_VERBS = r"\b(?:create|make|build|form|produce|generate|turn|combine|mix|put)\b"
 TRACE_PHRASES = r"\b(?:end(?:ed)? up in|went into|go(?:es)? into|made up|make up|came from|come from|source[sd]? of|what(?:'s| is| was) in|contents? of)\b"
 REGISTER_START = r"^(?:please\s+)?(?:register|add|record(?: intake)?|log|intake|received?|new (?:bale|batch))\b"
-DISPOSITION_START = re.compile(r"^(?:please\s+)?(?:put\b.*?\bon\s+)?(hold|reject|release)\b")
-DISPOSITIONS = (
-    ("REJECTED", r"\b(?:reject\w*|get rid of|scrap|discard)\b"),
-    ("AVAILABLE", r"\brelease\b"),
-    ("ON_HOLD", r"\b(?:hold|quarantine|isolate)\b|\b(?:put|set)\b.*\baside\b"),
+DISPOSITION_COMMAND = re.compile(
+    r"(?:^(?:please\s+)?|[,.;]\s*please\s+)"
+    r"(?:(?P<reject>reject|get rid of|scrap|discard)|(?P<release>release)|"
+    r"(?P<hold>hold|quarantine|isolate|(?:put|set|place)\s+[\w-]+\s+(?:on hold|aside)))\b"
 )
+DISPOSITION_QUALIFIER = re.compile(r"\b(?:no|not|never|if|unless|\w+n['’]t)\b")
 
 
 def interpret_demo(message):
@@ -172,9 +172,8 @@ def interpret_demo(message):
             return {"intent": "query_batch", "ids": ids}
     if re.search(MIX_WORDS, lower) and (re.match(QUESTION_START, lower) or lower.rstrip().endswith("?")) and not re.match(LOT_VERBS, lower):
         return {"intent": "check_mix", "ids": ids}
-    if DISPOSITION_START.match(lower) or (ids and not re.match(ASKING_START, lower)):
-        if status := stated_status(lower):
-            return {"intent": "set_disposition", "ids": ids, "status": status, "reason": parse_reason(message)}
+    if status := stated_status(lower):
+        return {"intent": "set_disposition", "ids": ids, "status": status, "reason": parse_reason(message)}
     if re.search(r"\blot\b", lower) and re.search(LOT_VERBS, lower) and not re.match(ASKING_START, lower):
         return {"intent": "create_output_lot", "ids": ids}
     if re.match(r"^(?:please\s+)?(?:mix|combine)\b", lower):
@@ -241,14 +240,11 @@ def verify_fields(action, message):
 
 
 def stated_status(text):
-    """Read the disposition from the command with any reason clause removed."""
-    explicit = DISPOSITION_START.match(text)
-    if explicit:
-        return STATUSES[explicit[1]]
-    for status, pattern in DISPOSITIONS:
-        if re.search(pattern, text):
-            return status
-    return None
+    """Read an affirmative disposition command with any reason clause removed."""
+    if re.match(ASKING_START, text) or text.rstrip().endswith("?") or DISPOSITION_QUALIFIER.search(text):
+        return None
+    command = DISPOSITION_COMMAND.search(text)
+    return STATUSES[command.lastgroup] if command else None
 
 
 def _finite_model_number(value):
