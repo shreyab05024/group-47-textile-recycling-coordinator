@@ -1,6 +1,7 @@
 const form = document.querySelector('#chat-form');
 const input = document.querySelector('#message');
 const send = document.querySelector('#send');
+const clear = document.querySelector('#clear');
 const messages = document.querySelector('#messages');
 const progress = document.querySelector('#progress');
 const modeBadge = document.querySelector('#mode');
@@ -24,6 +25,7 @@ const MODE_LABELS = {
   fallback: 'Fallback: rule-based (model failed)',
 };
 const transcript = [];
+let chatGeneration = 0;
 let latestRecords = { batches: [], output_lots: [] };
 
 function el(tag, className, text) {
@@ -56,12 +58,17 @@ function traceButton(id, kind) {
 }
 
 async function traceRecord(id, kind) {
+  const generation = chatGeneration;
   try {
     const response = await fetch(`trace/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`);
     const result = await response.json();
-    addMessage(`Trace ${id}: ${result.message}`, 'assistant', result.status);
+    if (generation === chatGeneration) {
+      addMessage(`Trace ${id}: ${result.message}`, 'assistant', result.status);
+    }
   } catch {
-    addMessage('The connection was interrupted. Check the records before trying again.', 'assistant', 'failed');
+    if (generation === chatGeneration) {
+      addMessage('The connection was interrupted. Check the records before trying again.', 'assistant', 'failed');
+    }
   }
 }
 
@@ -134,6 +141,7 @@ async function sendMessage(message) {
   if (!message || send.disabled) return;
   addMessage(message, 'operator');
   send.disabled = true;
+  clear.disabled = true;
   approval.hidden = true;
   progress.textContent = 'Processing...';
   try {
@@ -151,6 +159,7 @@ async function sendMessage(message) {
   } finally {
     progress.textContent = '';
     send.disabled = false;
+    clear.disabled = false;
     input.focus();
     await Promise.all([refreshRecords(), refreshHealth()]);
   }
@@ -158,6 +167,7 @@ async function sendMessage(message) {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
+  if (send.disabled) return;
   const message = input.value.trim();
   input.value = '';
   sendMessage(message);
@@ -169,10 +179,25 @@ document.querySelectorAll('[data-send]').forEach(button => {
   button.addEventListener('click', () => sendMessage(button.dataset.send));
 });
 filter.addEventListener('change', renderBatches);
-document.querySelector('#clear').addEventListener('click', () => {
-  messages.replaceChildren();
-  transcript.length = 0;
-  approval.hidden = true;
+clear.addEventListener('click', async () => {
+  if (send.disabled) return;
+  send.disabled = true;
+  clear.disabled = true;
+  try {
+    const response = await fetch('chat/clear', { method: 'POST' });
+    if (!response.ok) throw new Error('clear failed');
+    chatGeneration += 1;
+    messages.replaceChildren();
+    transcript.length = 0;
+    input.value = '';
+    approval.hidden = true;
+  } catch {
+    addMessage('The chat could not be cleared. Please try again.', 'assistant', 'failed');
+  } finally {
+    send.disabled = false;
+    clear.disabled = false;
+    input.focus();
+  }
 });
 document.querySelector('#download').addEventListener('click', () => {
   const lines = transcript.map(t => `[${t.at}] ${t.role.toUpperCase()}${t.status ? ` (${t.status})` : ''}: ${t.text}`);

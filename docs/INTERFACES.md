@@ -64,7 +64,10 @@ Treat that as "nothing was done" and say so.
 |---|---|---|
 | `interpretation.py` | `interpret_demo(message)` or `OllamaInterpreter(...)(message)` | Produces an action with `intent`, `ids`, and applicable fields. Intake can include weight, composition, and a supplier explicitly stated by the operator. |
 | `conversation.py` | `confirmation(message, state, store)`, then `execute(message, action, state, store)` for a new intent | Resolves references, preserves partial intake, dispatches store operations, and returns `status` and `message`. |
-| `app.py` | `create_app(config)`, `GET /`, `POST /chat`, `GET /records`, `GET /trace/<identifier>`, `GET /health` | Validates HTTP input, manages Flask session state, selects the interpreter, and returns JSON to the browser. |
+| `app.py` | `create_app(config)`, `GET /`, `POST /chat`, `POST /chat/clear`, `GET /records`, `GET /trace/<identifier>`, `GET /health` | Validates HTTP input, manages Flask session state, selects the interpreter, and returns JSON to the browser. |
+
+`POST /chat/clear` clears the current dialogue, including pending intake and approvals, and returns
+HTTP 204. Saved intake and output lot records stay available.
 
 The `LOT-` prefix is reserved for output lots. If an older intake batch shares an ID with an
 output lot, use `?kind=batch` or `?kind=lot` on the trace endpoint, or specify the type in chat

@@ -47,6 +47,7 @@ def test_page_uses_relative_urls_for_the_lab_proxy(client):
     script = client.get("/static/chat.js").get_data(as_text=True)
     assert "fetch('chat'" in script
     assert "fetch('/chat'" not in script
+    assert "fetch('chat/clear'" in script
     assert "fetch(`trace/" in script
 
 
@@ -67,6 +68,29 @@ def test_unknown_interpreter_setting_is_refused(records_path):
 def test_chat_reports_which_interpreter_answered(client):
     assert say(client, "What is the status of T102?")["interpreter"] == "demo"
     assert say(client, "Confirm")["interpreter"] == "session"
+
+
+def test_clear_chat_drops_pending_lot_approval_and_preserves_records(client):
+    assert say(client, "Register T101, 100% cotton, 50 kg.")["status"] == "success"
+    before = client.get("/records").get_json()
+    assert say(client, "Create an output lot from T101 and T103.")["status"] == "pending_approval"
+
+    assert client.post("/chat/clear").status_code == 204
+    result = say(client, "Yes")
+    assert result["status"] == "clarification"
+    assert "no output lot awaiting confirmation" in result["message"]
+    assert client.get("/records").get_json() == before
+
+
+def test_clear_chat_also_drops_unfinished_intake_and_active_batch(client):
+    say(client, "What is the status of T102?")
+    assert say(client, "Register T101, 50 kg.")["status"] == "clarification"
+
+    assert client.post("/chat/clear").status_code == 204
+    assert say(client, "100% cotton")["status"] == "clarification"
+    assert say(client, "Hold it because the label is torn.")["status"] == "clarification"
+    batches = client.get("/records").get_json()["batches"]
+    assert {batch["id"]: batch["status"] for batch in batches} == {"T102": "AVAILABLE", "T103": "AVAILABLE"}
 
 
 def test_trace_lot_returns_its_source_batches(client):

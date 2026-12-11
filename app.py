@@ -88,6 +88,11 @@ def create_app(config=None):
             text = f"{received} has not gone into an output lot. Status: {batch.status.label}."
         return jsonify(kind="batch", status="success", message=text, batch=batch.to_dict(), lots=[lot.to_dict() for lot in lots])
 
+    @app.post("/chat/clear")
+    def clear_chat():
+        session.pop("dialogue", None)
+        return "", 204
+
     @app.post("/chat")
     def chat():
         body = request.get_json(silent=True)
